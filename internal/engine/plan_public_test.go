@@ -213,7 +213,7 @@ func (s *PlanPublicTestSuite) TestRun() {
 				}))
 
 				report, err := plan.Run(context.Background())
-				s.Error(err, "a task that failed with Continue makes Run fail")
+				s.Error(err)
 				s.True(didRun)
 				s.Len(report.Tasks, 2)
 			},
@@ -231,7 +231,7 @@ func (s *PlanPublicTestSuite) TestRun() {
 				plan.TaskFunc("c", taskFunc(true, nil))
 
 				report, err := plan.Run(context.Background())
-				s.Error(err, "a task that failed with Continue makes Run fail")
+				s.Error(err)
 				s.Len(report.Tasks, 3)
 				m := statusMap(report)
 				s.Equal(engine.StatusFailed, m["a"])
@@ -254,7 +254,7 @@ func (s *PlanPublicTestSuite) TestRun() {
 				c.DependsOn(b)
 
 				report, err := plan.Run(context.Background())
-				s.Error(err, "a task that failed with Continue makes Run fail")
+				s.Error(err)
 				m := statusMap(report)
 				s.Equal(engine.StatusFailed, m["a"])
 				s.Equal(engine.StatusSkipped, m["b"])
@@ -271,7 +271,7 @@ func (s *PlanPublicTestSuite) TestRun() {
 				plan.TaskFunc("b", taskFunc(true, nil))
 
 				report, err := plan.Run(context.Background())
-				s.Error(err, "a task that failed with Continue makes Run fail")
+				s.Error(err)
 				m := statusMap(report)
 				s.Equal(engine.StatusFailed, m["a"])
 				s.Equal(engine.StatusChanged, m["b"])

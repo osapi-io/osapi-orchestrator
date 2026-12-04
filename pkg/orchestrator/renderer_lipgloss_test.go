@@ -61,13 +61,12 @@ func (s *RendererLipglossTestSuite) TestNewLipglossRenderer() {
 
 func (s *RendererLipglossTestSuite) TestPlanStart() {
 	tests := []struct {
-		name        string
-		setupFunc   func(r *lipglossRenderer)
-		contains    []string
-		notContains []string
+		name         string
+		setupFunc    func(r *lipglossRenderer)
+		validateFunc func(output string)
 	}{
 		{
-			name: "Renders execution plan",
+			name: "Renders execution plan with each step and no separator line",
 			setupFunc: func(r *lipglossRenderer) {
 				r.PlanStart(engine.PlanSummary{
 					TotalTasks: 3,
@@ -77,13 +76,16 @@ func (s *RendererLipglossTestSuite) TestPlanStart() {
 					},
 				})
 			},
-			contains: []string{
-				"Execution Plan",
-				"Plan: 3 tasks, 2 steps",
-				"Step 1 (parallel): health-check, dns-update",
-				"Step 2 (sequential): get-hostname",
+			validateFunc: func(output string) {
+				s.containsAll(
+					output,
+					"Execution Plan",
+					"Plan: 3 tasks, 2 steps",
+					"Step 1 (parallel): health-check, dns-update",
+					"Step 2 (sequential): get-hostname",
+				)
+				s.NotContains(output, "===")
 			},
-			notContains: []string{"==="},
 		},
 	}
 
@@ -94,26 +96,19 @@ func (s *RendererLipglossTestSuite) TestPlanStart() {
 
 			tc.setupFunc(r)
 
-			output := buf.String()
-			for _, c := range tc.contains {
-				s.Contains(output, c)
-			}
-			for _, c := range tc.notContains {
-				s.NotContains(output, c)
-			}
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestPlanDone() {
 	tests := []struct {
-		name        string
-		setupFunc   func(r *lipglossRenderer)
-		contains    []string
-		notContains []string
+		name         string
+		setupFunc    func(r *lipglossRenderer)
+		validateFunc func(output string)
 	}{
 		{
-			name: "Renders completion summary",
+			name: "Renders completion summary with counts and duration",
 			setupFunc: func(r *lipglossRenderer) {
 				r.PlanDone(&Report{
 					Tasks: []engine.TaskResult{
@@ -123,14 +118,17 @@ func (s *RendererLipglossTestSuite) TestPlanDone() {
 					Duration: 287 * time.Millisecond,
 				})
 			},
-			contains: []string{
-				"Complete:",
-				"2 tasks",
-				"1 changed",
-				"1 unchanged",
-				"287ms",
+			validateFunc: func(output string) {
+				s.containsAll(
+					output,
+					"Complete:",
+					"2 tasks",
+					"1 changed",
+					"1 unchanged",
+					"287ms",
+				)
+				s.NotContains(output, "===")
 			},
-			notContains: []string{"==="},
 		},
 	}
 
@@ -141,38 +139,36 @@ func (s *RendererLipglossTestSuite) TestPlanDone() {
 
 			tc.setupFunc(r)
 
-			output := buf.String()
-			for _, c := range tc.contains {
-				s.Contains(output, c)
-			}
-			for _, c := range tc.notContains {
-				s.NotContains(output, c)
-			}
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestLevelStart() {
 	tests := []struct {
-		name     string
-		level    int
-		tasks    []string
-		parallel bool
-		contains string
+		name         string
+		level        int
+		tasks        []string
+		parallel     bool
+		validateFunc func(output string)
 	}{
 		{
-			name:     "Sequential level",
+			name:     "Sequential level shows sequential and its task",
 			level:    0,
 			tasks:    []string{"health-check"},
 			parallel: false,
-			contains: "sequential",
+			validateFunc: func(output string) {
+				s.containsAll(output, ">>> Step", "sequential", "health-check")
+			},
 		},
 		{
-			name:     "Parallel level",
+			name:     "Parallel level shows parallel and each task",
 			level:    1,
 			tasks:    []string{"get-hostname", "get-disk"},
 			parallel: true,
-			contains: "parallel",
+			validateFunc: func(output string) {
+				s.containsAll(output, ">>> Step", "parallel", "get-hostname", "get-disk")
+			},
 		},
 	}
 
@@ -183,37 +179,39 @@ func (s *RendererLipglossTestSuite) TestLevelStart() {
 
 			r.LevelStart(tc.level, tc.tasks, tc.parallel)
 
-			output := buf.String()
-			s.Contains(output, ">>> Step")
-			s.Contains(output, tc.contains)
-			for _, task := range tc.tasks {
-				s.Contains(output, task)
-			}
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestLevelDone() {
 	tests := []struct {
-		name     string
-		level    int
-		changed  int
-		total    int
-		parallel bool
+		name         string
+		level        int
+		changed      int
+		total        int
+		parallel     bool
+		validateFunc func(output string)
 	}{
 		{
-			name:     "No changes sequential",
+			name:     "No changes sequential shows step end and changed count",
 			level:    0,
 			changed:  0,
 			total:    2,
 			parallel: false,
+			validateFunc: func(output string) {
+				s.containsAll(output, "<<< Step", "changed")
+			},
 		},
 		{
-			name:     "Some changes parallel",
+			name:     "Some changes parallel shows step end and changed count",
 			level:    1,
 			changed:  1,
 			total:    3,
 			parallel: true,
+			validateFunc: func(output string) {
+				s.containsAll(output, "<<< Step", "changed")
+			},
 		},
 	}
 
@@ -224,25 +222,25 @@ func (s *RendererLipglossTestSuite) TestLevelDone() {
 
 			r.LevelDone(tc.level, tc.changed, tc.total, tc.parallel)
 
-			output := buf.String()
-			s.Contains(output, "<<< Step")
-			s.Contains(output, "changed")
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestTaskStart() {
 	tests := []struct {
-		name     string
-		callFunc func(r *lipglossRenderer)
-		contains []string
+		name         string
+		callFunc     func(r *lipglossRenderer)
+		validateFunc func(output string)
 	}{
 		{
 			name: "Renders start tag and details",
 			callFunc: func(r *lipglossRenderer) {
 				r.TaskStart("health-check", "target=_any")
 			},
-			contains: []string{"[start]", "health-check", "target=_any"},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[start]", "health-check", "target=_any")
+			},
 		},
 	}
 
@@ -253,26 +251,25 @@ func (s *RendererLipglossTestSuite) TestTaskStart() {
 
 			tc.callFunc(r)
 
-			output := buf.String()
-			for _, c := range tc.contains {
-				s.Contains(output, c)
-			}
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestTaskRetry() {
 	tests := []struct {
-		name     string
-		callFunc func(r *lipglossRenderer)
-		contains []string
+		name         string
+		callFunc     func(r *lipglossRenderer)
+		validateFunc func(output string)
 	}{
 		{
-			name: "Renders retry tag with attempt",
+			name: "Renders retry tag with attempt and error",
 			callFunc: func(r *lipglossRenderer) {
 				r.TaskRetry("run-command", 1, errors.New("timeout"))
 			},
-			contains: []string{"[retry]", "run-command", "attempt=1", "timeout"},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[retry]", "run-command", "attempt=1", "timeout")
+			},
 		},
 	}
 
@@ -283,26 +280,25 @@ func (s *RendererLipglossTestSuite) TestTaskRetry() {
 
 			tc.callFunc(r)
 
-			output := buf.String()
-			for _, c := range tc.contains {
-				s.Contains(output, c)
-			}
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestTaskSkip() {
 	tests := []struct {
-		name     string
-		callFunc func(r *lipglossRenderer)
-		contains []string
+		name         string
+		callFunc     func(r *lipglossRenderer)
+		validateFunc func(output string)
 	}{
 		{
 			name: "Renders skip tag with reason",
 			callFunc: func(r *lipglossRenderer) {
 				r.TaskSkip("whoami", "dependency failed")
 			},
-			contains: []string{"[skip]", "whoami", "dependency failed"},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[skip]", "whoami", "dependency failed")
+			},
 		},
 	}
 
@@ -313,65 +309,52 @@ func (s *RendererLipglossTestSuite) TestTaskSkip() {
 
 			tc.callFunc(r)
 
-			output := buf.String()
-			for _, c := range tc.contains {
-				s.Contains(output, c)
-			}
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestTaskDone() {
 	tests := []struct {
-		name        string
-		verbose     bool
-		result      engine.TaskResult
-		contains    []string
-		notContains []string
-		// inOrder are strings that the output has, each after the one
-		// before it.
-		inOrder     []string
-		expectEmpty bool
+		name         string
+		verbose      bool
+		result       engine.TaskResult
+		validateFunc func(output string)
 	}{
 		{
-			name: "Unchanged task",
+			name: "Unchanged task shows name, changed=false and duration",
 			result: engine.TaskResult{
 				Name:     "health-check",
 				Status:   engine.StatusUnchanged,
 				Changed:  false,
 				Duration: 12 * time.Millisecond,
 			},
-			contains: []string{
-				"health-check",
-				"changed=false",
-				"12ms",
+			validateFunc: func(output string) {
+				s.containsAll(output, "health-check", "changed=false", "12ms")
 			},
 		},
 		{
-			name: "Changed task",
+			name: "Changed task shows name, changed=true and duration",
 			result: engine.TaskResult{
 				Name:     "run-command",
 				Status:   engine.StatusChanged,
 				Changed:  true,
 				Duration: 230 * time.Millisecond,
 			},
-			contains: []string{
-				"run-command",
-				"changed=true",
-				"230ms",
+			validateFunc: func(output string) {
+				s.containsAll(output, "run-command", "changed=true", "230ms")
 			},
 		},
 		{
-			name: "Failed task",
+			name: "Failed task shows name and failed",
 			result: engine.TaskResult{
 				Name:     "bad-task",
 				Status:   engine.StatusFailed,
 				Changed:  false,
 				Duration: 5 * time.Millisecond,
 			},
-			contains: []string{
-				"bad-task",
-				"failed",
+			validateFunc: func(output string) {
+				s.containsAll(output, "bad-task", "failed")
 			},
 		},
 		{
@@ -381,7 +364,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Status:   engine.StatusSkipped,
 				Duration: 1 * time.Millisecond,
 			},
-			expectEmpty: true,
+			validateFunc: func(output string) {
+				s.Empty(output)
+			},
 		},
 		{
 			name: "Shows error message on failure",
@@ -391,10 +376,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Duration: 45 * time.Millisecond,
 				Error:    fmt.Errorf("command exited with code 1"),
 			},
-			contains: []string{
-				"[failed]",
-				"deploy",
-				"command exited with code 1",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[failed]", "deploy", "command exited with code 1")
 			},
 		},
 		{
@@ -404,9 +387,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Status:   engine.StatusFailed,
 				Duration: 45 * time.Millisecond,
 			},
-			contains: []string{
-				"[failed]",
-				"deploy",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[failed]", "deploy")
 			},
 		},
 		{
@@ -422,9 +404,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					"exit_code": float64(0),
 				},
 			},
-			contains: []string{
-				"[changed]",
-				"stdout: hello world",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[changed]", "stdout: hello world")
 			},
 		},
 		{
@@ -439,11 +420,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					"exit_code": float64(0),
 				},
 			},
-			contains: []string{
-				"[changed]",
-			},
-			notContains: []string{
-				"stdout:",
+			validateFunc: func(output string) {
+				s.Contains(output, "[changed]")
+				s.NotContains(output, "stdout:")
 			},
 		},
 		{
@@ -459,11 +438,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					"stderr": "",
 				},
 			},
-			contains: []string{
-				"stdout: output",
-			},
-			notContains: []string{
-				"stderr:",
+			validateFunc: func(output string) {
+				s.Contains(output, "stdout: output")
+				s.NotContains(output, "stderr:")
 			},
 		},
 		{
@@ -477,10 +454,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					{Hostname: "web-02", Changed: false, Error: "timeout"},
 				},
 			},
-			contains: []string{
-				"[web-01]",
-				"[web-02]",
-				"error: timeout",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[web-01]", "[web-02]", "error: timeout")
 			},
 		},
 		{
@@ -492,14 +467,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					{Hostname: "web-01", Status: "ok"},
 				},
 			},
-			contains: []string{
-				"[web-01]",
-				"ok",
-			},
-			notContains: []string{
-				"skipped",
-				"failed",
-				"error:",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[web-01]", "ok")
+				s.containsNone(output, "skipped", "failed", "error:")
 			},
 		},
 		{
@@ -511,12 +481,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					{Hostname: "darwin-01", Status: "skipped", Error: "unsupported"},
 				},
 			},
-			contains: []string{
-				"[darwin-01]",
-				"skipped: unsupported",
-			},
-			notContains: []string{
-				"error: unsupported",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[darwin-01]", "skipped: unsupported")
+				s.NotContains(output, "error: unsupported")
 			},
 		},
 		{
@@ -528,12 +495,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					{Hostname: "darwin-02", Status: "skipped"},
 				},
 			},
-			contains: []string{
-				"[darwin-02]",
-				"skipped",
-			},
-			notContains: []string{
-				"error:",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[darwin-02]", "skipped")
+				s.NotContains(output, "error:")
 			},
 		},
 		{
@@ -545,12 +509,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					{Hostname: "db-01", Status: "failed", Error: "permission denied"},
 				},
 			},
-			contains: []string{
-				"[db-01]",
-				"failed: permission denied",
-			},
-			notContains: []string{
-				"error: permission denied",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[db-01]", "failed: permission denied")
+				s.NotContains(output, "error: permission denied")
 			},
 		},
 		{
@@ -562,13 +523,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					{Hostname: "legacy-01", Error: "connection refused"},
 				},
 			},
-			contains: []string{
-				"[legacy-01]",
-				"error: connection refused",
-			},
-			notContains: []string{
-				"skipped",
-				"failed:",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[legacy-01]", "error: connection refused")
+				s.containsNone(output, "skipped", "failed:")
 			},
 		},
 		{
@@ -591,14 +548,14 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					},
 				},
 			},
-			contains: []string{
-				"[nerd]",
-				"(job: 2ms)",
-			},
-			notContains: []string{
+			validateFunc: func(output string) {
+				s.containsAll(output, "[nerd]", "(job: 2ms)")
 				// Inline data is suppressed when per-host results
 				// are present, the per-host section already shows it.
-				"             hostname: nerd\n             hostname: nerd",
+				s.NotContains(
+					output,
+					"             hostname: nerd\n             hostname: nerd",
+				)
 			},
 		},
 		{
@@ -615,11 +572,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					},
 				},
 			},
-			contains: []string{
-				"[nerd]",
-			},
-			notContains: []string{
-				"hostname: nerd",
+			validateFunc: func(output string) {
+				s.Contains(output, "[nerd]")
+				s.NotContains(output, "hostname: nerd")
 			},
 		},
 		{
@@ -628,8 +583,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Name:   "get-hostname",
 				Status: engine.StatusUnchanged,
 			},
-			notContains: []string{
-				"web-",
+			validateFunc: func(output string) {
+				s.NotContains(output, "web-")
 			},
 		},
 		{
@@ -642,8 +597,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Changed:  true,
 				Duration: 50 * time.Millisecond,
 			},
-			contains: []string{
-				"job_id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+			validateFunc: func(output string) {
+				s.Contains(output, "job_id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
 			},
 		},
 		{
@@ -655,8 +610,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Changed:  true,
 				Duration: 50 * time.Millisecond,
 			},
-			notContains: []string{
-				"job_id:",
+			validateFunc: func(output string) {
+				s.NotContains(output, "job_id:")
 			},
 		},
 		{
@@ -669,8 +624,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Duration:    50 * time.Millisecond,
 				JobDuration: 30 * time.Millisecond,
 			},
-			contains: []string{
-				"(job: 30ms)",
+			validateFunc: func(output string) {
+				s.Contains(output, "(job: 30ms)")
 			},
 		},
 		{
@@ -692,12 +647,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					},
 				},
 			},
-			contains: []string{
-				"[web-01]",
-				"stdout: deployed",
-			},
-			notContains: []string{
-				"exit_code:",
+			validateFunc: func(output string) {
+				s.containsAll(output, "[web-01]", "stdout: deployed")
+				s.NotContains(output, "exit_code:")
 			},
 		},
 		{
@@ -715,7 +667,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					"bravo":   "2",
 				},
 			},
-			inOrder: []string{"alpha: 1", "bravo: 2", "charlie: 3", "delta: 4"},
+			validateFunc: func(output string) {
+				s.containsInOrder(output, "alpha: 1", "bravo: 2", "charlie: 3", "delta: 4")
+			},
 		},
 		{
 			name:    "Verbose prints the data of each host in the order of its keys",
@@ -735,7 +689,9 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 					},
 				},
 			},
-			inOrder: []string{"arch: arm64", "kernel: 6.8", "zone: b"},
+			validateFunc: func(output string) {
+				s.containsInOrder(output, "arch: arm64", "kernel: 6.8", "zone: b")
+			},
 		},
 		{
 			name:    "Verbose hides job ID when empty",
@@ -745,8 +701,8 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				Status:   engine.StatusUnchanged,
 				Duration: 10 * time.Millisecond,
 			},
-			notContains: []string{
-				"job_id:",
+			validateFunc: func(output string) {
+				s.NotContains(output, "job_id:")
 			},
 		},
 	}
@@ -759,162 +715,202 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 
 			r.TaskDone(tc.result)
 
-			output := buf.String()
-
-			if tc.expectEmpty {
-				s.Empty(output)
-				return
-			}
-
-			for _, c := range tc.contains {
-				s.Contains(output, c)
-			}
-			for _, c := range tc.notContains {
-				s.NotContains(output, c)
-			}
-			rest := output
-			for _, c := range tc.inOrder {
-				i := strings.Index(rest, c)
-				s.Require().GreaterOrEqual(i, 0, "%q is not in order", c)
-				rest = rest[i+len(c):]
-			}
+			tc.validateFunc(buf.String())
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestFormatValue() {
 	tests := []struct {
-		name     string
-		input    any
-		expected string
+		name         string
+		input        any
+		validateFunc func(got string)
 	}{
 		{
-			name:     "String value trimmed",
-			input:    "  hello world  ",
-			expected: "hello world",
+			name:  "String value trimmed",
+			input: "  hello world  ",
+			validateFunc: func(got string) {
+				s.Equal("hello world", got)
+			},
 		},
 		{
-			name:     "Empty string returns empty",
-			input:    "",
-			expected: "",
+			name:  "Empty string returns empty",
+			input: "",
+			validateFunc: func(got string) {
+				s.Equal("", got)
+			},
 		},
 		{
-			name:     "Float64 whole number as integer",
-			input:    float64(42),
-			expected: "42",
+			name:  "Float64 whole number as integer",
+			input: float64(42),
+			validateFunc: func(got string) {
+				s.Equal("42", got)
+			},
 		},
 		{
-			name:     "Float64 decimal to two places",
-			input:    float64(3.14159),
-			expected: "3.14",
+			name:  "Float64 decimal to two places",
+			input: float64(3.14159),
+			validateFunc: func(got string) {
+				s.Equal("3.14", got)
+			},
 		},
 		{
-			name:     "Bool true",
-			input:    true,
-			expected: "true",
+			name:  "Bool true",
+			input: true,
+			validateFunc: func(got string) {
+				s.Equal("true", got)
+			},
 		},
 		{
-			name:     "Bool false",
-			input:    false,
-			expected: "false",
+			name:  "Bool false",
+			input: false,
+			validateFunc: func(got string) {
+				s.Equal("false", got)
+			},
 		},
 		{
-			name:     "Slice shows item count",
-			input:    []any{"a", "b", "c"},
-			expected: "[3 items]",
+			name:  "Slice shows item count",
+			input: []any{"a", "b", "c"},
+			validateFunc: func(got string) {
+				s.Equal("[3 items]", got)
+			},
 		},
 		{
-			name:     "Empty slice shows zero items",
-			input:    []any{},
-			expected: "[0 items]",
+			name:  "Empty slice shows zero items",
+			input: []any{},
+			validateFunc: func(got string) {
+				s.Equal("[0 items]", got)
+			},
 		},
 		{
-			name:     "Map shows key=value pairs",
-			input:    map[string]any{"env": "prod"},
-			expected: "env=prod",
+			name:  "Map shows key=value pairs",
+			input: map[string]any{"env": "prod"},
+			validateFunc: func(got string) {
+				s.Equal("env=prod", got)
+			},
 		},
 		{
-			name:     "Map shows key=value pairs in the order of their keys",
-			input:    map[string]any{"zone": "b", "arch": "arm64", "kernel": "6.8"},
-			expected: "arch=arm64 kernel=6.8 zone=b",
+			name:  "Map shows key=value pairs in the order of their keys",
+			input: map[string]any{"zone": "b", "arch": "arm64", "kernel": "6.8"},
+			validateFunc: func(got string) {
+				s.Equal("arch=arm64 kernel=6.8 zone=b", got)
+			},
 		},
 		{
-			name:     "Default type uses Sprintf",
-			input:    42,
-			expected: "42",
+			name:  "Default type uses Sprintf",
+			input: 42,
+			validateFunc: func(got string) {
+				s.Equal("42", got)
+			},
 		},
 	}
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			got := formatValue(tc.input)
-			s.Equal(tc.expected, got)
+			tc.validateFunc(formatValue(tc.input))
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestFormatDuration() {
 	tests := []struct {
-		name     string
-		d        time.Duration
-		expected string
+		name         string
+		d            time.Duration
+		validateFunc func(got string)
 	}{
 		{
-			name:     "Pure milliseconds",
-			d:        942191541 * time.Nanosecond,
-			expected: "942ms",
+			name: "Pure milliseconds",
+			d:    942191541 * time.Nanosecond,
+			validateFunc: func(got string) {
+				s.Equal("942ms", got)
+			},
 		},
 		{
-			name:     "Seconds with fractional ms",
-			d:        1035578833 * time.Nanosecond,
-			expected: "1.036s",
+			name: "Seconds with fractional ms",
+			d:    1035578833 * time.Nanosecond,
+			validateFunc: func(got string) {
+				s.Equal("1.036s", got)
+			},
 		},
 		{
-			name:     "Clean milliseconds unchanged",
-			d:        230 * time.Millisecond,
-			expected: "230ms",
+			name: "Clean milliseconds unchanged",
+			d:    230 * time.Millisecond,
+			validateFunc: func(got string) {
+				s.Equal("230ms", got)
+			},
 		},
 	}
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			got := formatDuration(tc.d)
-			s.Equal(tc.expected, got)
+			tc.validateFunc(formatDuration(tc.d))
 		})
 	}
 }
 
 func (s *RendererLipglossTestSuite) TestPadTag() {
 	tests := []struct {
-		name       string
-		styled     string
-		visibleLen int
-		wantSuffix string
+		name         string
+		styled       string
+		visibleLen   int
+		validateFunc func(got string)
 	}{
 		{
 			name:       "Short tag gets padded",
 			styled:     "[ok]",
 			visibleLen: 4,
-			wantSuffix: strings.Repeat(" ", tagWidth-4),
+			validateFunc: func(got string) {
+				s.Equal("[ok]"+strings.Repeat(" ", tagWidth-4), got)
+			},
 		},
 		{
 			name:       "Exact width tag not padded",
 			styled:     "[unchanged]",
 			visibleLen: tagWidth,
-			wantSuffix: "",
+			validateFunc: func(got string) {
+				s.Equal("[unchanged]", got)
+			},
 		},
 	}
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			got := padTag(tc.styled, tc.visibleLen)
-			s.True(
-				strings.HasPrefix(got, tc.styled),
-				"should start with styled text",
-			)
-			suffix := got[len(tc.styled):]
-			s.Equal(tc.wantSuffix, suffix)
+			tc.validateFunc(padTag(tc.styled, tc.visibleLen))
 		})
+	}
+}
+
+// containsAll asserts that output has each of want.
+func (s *RendererLipglossTestSuite) containsAll(
+	output string,
+	want ...string,
+) {
+	for _, w := range want {
+		s.Contains(output, w)
+	}
+}
+
+// containsNone asserts that output has none of unwanted.
+func (s *RendererLipglossTestSuite) containsNone(
+	output string,
+	unwanted ...string,
+) {
+	for _, u := range unwanted {
+		s.NotContains(output, u)
+	}
+}
+
+// containsInOrder asserts that output has each of want, each after the
+// one before it.
+func (s *RendererLipglossTestSuite) containsInOrder(
+	output string,
+	want ...string,
+) {
+	rest := output
+	for _, w := range want {
+		i := strings.Index(rest, w)
+		s.Require().GreaterOrEqual(i, 0)
+		rest = rest[i+len(w):]
 	}
 }
 

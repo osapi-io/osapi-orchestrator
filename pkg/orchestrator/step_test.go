@@ -50,9 +50,9 @@ func (s *StepTestSuite) TestWhen() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name      string
-		guardFunc func(Results) bool
-		expected  bool
+		name         string
+		guardFunc    func(Results) bool
+		validateFunc func(got bool)
 	}{
 		{
 			name: "Guard returns true",
@@ -61,7 +61,9 @@ func (s *StepTestSuite) TestWhen() {
 			) bool {
 				return true
 			},
-			expected: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Guard returns false",
@@ -70,7 +72,9 @@ func (s *StepTestSuite) TestWhen() {
 			) bool {
 				return false
 			},
-			expected: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -84,8 +88,7 @@ func (s *StepTestSuite) TestWhen() {
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
 
-			got := guard(engine.Results{})
-			s.Equal(tc.expected, got)
+			tc.validateFunc(guard(engine.Results{}))
 		})
 	}
 }
@@ -104,17 +107,21 @@ func (s *StepTestSuite) TestNamed() {
 	tests := []struct {
 		name         string
 		customName   string
-		expectedName string
+		validateFunc func(step *Step)
 	}{
 		{
-			name:         "Named sets custom name",
-			customName:   "custom-name",
-			expectedName: "custom-name",
+			name:       "Named sets custom name",
+			customName: "custom-name",
+			validateFunc: func(step *Step) {
+				s.Equal("custom-name", step.task.Name())
+			},
 		},
 		{
-			name:         "Named overrides auto-generated name",
-			customName:   "my-hostname-check",
-			expectedName: "my-hostname-check",
+			name:       "Named overrides auto-generated name",
+			customName: "my-hostname-check",
+			validateFunc: func(step *Step) {
+				s.Equal("my-hostname-check", step.task.Name())
+			},
 		},
 	}
 
@@ -123,7 +130,7 @@ func (s *StepTestSuite) TestNamed() {
 			orch := New(server.URL, "test-token")
 			step := orch.HostnameGet("_any").Named(tc.customName)
 
-			s.Equal(tc.expectedName, step.task.Name())
+			tc.validateFunc(step)
 		})
 	}
 }
@@ -142,28 +149,34 @@ func (s *StepTestSuite) TestOnlyIfFailed() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name     string
-		results  engine.Results
-		expected bool
+		name         string
+		results      engine.Results
+		validateFunc func(got bool)
 	}{
 		{
 			name: "Returns true when dependency failed",
 			results: engine.Results{
 				"dep": &engine.Result{Status: engine.StatusFailed},
 			},
-			expected: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when dependency succeeded",
 			results: engine.Results{
 				"dep": &engine.Result{Status: engine.StatusChanged},
 			},
-			expected: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
-			name:     "Returns false when no results",
-			results:  engine.Results{},
-			expected: false,
+			name:    "Returns false when no results",
+			results: engine.Results{},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -174,7 +187,7 @@ func (s *StepTestSuite) TestOnlyIfFailed() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.expected, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -193,10 +206,10 @@ func (s *StepTestSuite) TestOnlyIfAllChanged() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name     string
-		results  engine.Results
-		hasDeps  bool
-		expected bool
+		name         string
+		results      engine.Results
+		hasDeps      bool
+		validateFunc func(got bool)
 	}{
 		{
 			name: "Returns true when all deps changed",
@@ -204,8 +217,10 @@ func (s *StepTestSuite) TestOnlyIfAllChanged() {
 				"dep-a": &engine.Result{Status: engine.StatusChanged, Changed: true},
 				"dep-b": &engine.Result{Status: engine.StatusChanged, Changed: true},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when one dep unchanged",
@@ -213,8 +228,10 @@ func (s *StepTestSuite) TestOnlyIfAllChanged() {
 				"dep-a": &engine.Result{Status: engine.StatusChanged, Changed: true},
 				"dep-b": &engine.Result{Status: engine.StatusUnchanged},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns true when dep failed but Changed=true (broadcast partial failure)",
@@ -222,22 +239,28 @@ func (s *StepTestSuite) TestOnlyIfAllChanged() {
 				"dep-a": &engine.Result{Status: engine.StatusFailed, Changed: true},
 				"dep-b": &engine.Result{Status: engine.StatusChanged, Changed: true},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when dep missing from results",
 			results: engine.Results{
 				"dep-a": &engine.Result{Status: engine.StatusChanged},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
-			name:     "Returns false with no dependencies",
-			results:  engine.Results{},
-			hasDeps:  false,
-			expected: false,
+			name:    "Returns false with no dependencies",
+			results: engine.Results{},
+			hasDeps: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -256,7 +279,7 @@ func (s *StepTestSuite) TestOnlyIfAllChanged() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.expected, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -275,10 +298,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostFailed() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name     string
-		results  engine.Results
-		hasDeps  bool
-		expected bool
+		name         string
+		results      engine.Results
+		hasDeps      bool
+		validateFunc func(got bool)
 	}{
 		{
 			name: "Returns true when one host has Status failed",
@@ -291,8 +314,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostFailed() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when no hosts have Error",
@@ -305,14 +330,18 @@ func (s *StepTestSuite) TestOnlyIfAnyHostFailed() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
-			name:     "Returns false with no dependencies",
-			results:  engine.Results{},
-			hasDeps:  false,
-			expected: false,
+			name:    "Returns false with no dependencies",
+			results: engine.Results{},
+			hasDeps: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when dep has no HostResults (unicast)",
@@ -322,8 +351,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostFailed() {
 					Changed: true,
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when host is skipped (not failed)",
@@ -336,8 +367,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostFailed() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns true when host has Status failed",
@@ -350,8 +383,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostFailed() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 	}
 
@@ -369,7 +404,7 @@ func (s *StepTestSuite) TestOnlyIfAnyHostFailed() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.expected, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -388,16 +423,18 @@ func (s *StepTestSuite) TestOnlyIfAnyHostSkipped() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name     string
-		results  engine.Results
-		hasDeps  bool
-		expected bool
+		name         string
+		results      engine.Results
+		hasDeps      bool
+		validateFunc func(got bool)
 	}{
 		{
-			name:     "Returns false with no dependencies",
-			results:  engine.Results{},
-			hasDeps:  false,
-			expected: false,
+			name:    "Returns false with no dependencies",
+			results: engine.Results{},
+			hasDeps: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when dep has no HostResults (unicast)",
@@ -407,8 +444,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostSkipped() {
 					Changed: true,
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when all hosts are ok",
@@ -421,8 +460,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostSkipped() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns true when any host has Status skipped",
@@ -435,8 +476,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostSkipped() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when hosts are failed but not skipped",
@@ -449,8 +492,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostSkipped() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -468,7 +513,7 @@ func (s *StepTestSuite) TestOnlyIfAnyHostSkipped() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.expected, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -487,10 +532,10 @@ func (s *StepTestSuite) TestOnlyIfAllHostsFailed() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name     string
-		results  engine.Results
-		hasDeps  bool
-		expected bool
+		name         string
+		results      engine.Results
+		hasDeps      bool
+		validateFunc func(got bool)
 	}{
 		{
 			name: "Returns true when all hosts have Status failed",
@@ -503,8 +548,10 @@ func (s *StepTestSuite) TestOnlyIfAllHostsFailed() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when one host succeeded",
@@ -517,14 +564,18 @@ func (s *StepTestSuite) TestOnlyIfAllHostsFailed() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
-			name:     "Returns false with no dependencies",
-			results:  engine.Results{},
-			hasDeps:  false,
-			expected: false,
+			name:    "Returns false with no dependencies",
+			results: engine.Results{},
+			hasDeps: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when dep has no HostResults (unicast)",
@@ -534,8 +585,10 @@ func (s *StepTestSuite) TestOnlyIfAllHostsFailed() {
 					Changed: true,
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when some hosts are skipped not failed",
@@ -548,8 +601,10 @@ func (s *StepTestSuite) TestOnlyIfAllHostsFailed() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -567,7 +622,7 @@ func (s *StepTestSuite) TestOnlyIfAllHostsFailed() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.expected, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -586,10 +641,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostChanged() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name     string
-		results  engine.Results
-		hasDeps  bool
-		expected bool
+		name         string
+		results      engine.Results
+		hasDeps      bool
+		validateFunc func(got bool)
 	}{
 		{
 			name: "Returns true when one host Changed=true",
@@ -602,8 +657,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostChanged() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when no hosts Changed",
@@ -616,14 +673,18 @@ func (s *StepTestSuite) TestOnlyIfAnyHostChanged() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
-			name:     "Returns false with no dependencies",
-			results:  engine.Results{},
-			hasDeps:  false,
-			expected: false,
+			name:    "Returns false with no dependencies",
+			results: engine.Results{},
+			hasDeps: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when dep has no HostResults (unicast)",
@@ -633,8 +694,10 @@ func (s *StepTestSuite) TestOnlyIfAnyHostChanged() {
 					Changed: true,
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -652,7 +715,7 @@ func (s *StepTestSuite) TestOnlyIfAnyHostChanged() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.expected, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -671,10 +734,10 @@ func (s *StepTestSuite) TestOnlyIfAllHostsChanged() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name     string
-		results  engine.Results
-		hasDeps  bool
-		expected bool
+		name         string
+		results      engine.Results
+		hasDeps      bool
+		validateFunc func(got bool)
 	}{
 		{
 			name: "Returns true when all hosts Changed=true",
@@ -687,8 +750,10 @@ func (s *StepTestSuite) TestOnlyIfAllHostsChanged() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: true,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when one host Changed=false",
@@ -701,14 +766,18 @@ func (s *StepTestSuite) TestOnlyIfAllHostsChanged() {
 					},
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
-			name:     "Returns false with no dependencies",
-			results:  engine.Results{},
-			hasDeps:  false,
-			expected: false,
+			name:    "Returns false with no dependencies",
+			results: engine.Results{},
+			hasDeps: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when dep has no HostResults (unicast)",
@@ -718,8 +787,10 @@ func (s *StepTestSuite) TestOnlyIfAllHostsChanged() {
 					Changed: true,
 				},
 			},
-			hasDeps:  true,
-			expected: false,
+			hasDeps: true,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -737,7 +808,7 @@ func (s *StepTestSuite) TestOnlyIfAllHostsChanged() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.expected, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -756,12 +827,12 @@ func (s *StepTestSuite) TestWhenFact() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name       string
-		results    engine.Results
-		stepName   string
-		target     string
-		predicate  Predicate
-		wantResult bool
+		name         string
+		results      engine.Results
+		stepName     string
+		target       string
+		predicate    Predicate
+		validateFunc func(got bool)
 	}{
 		{
 			name:     "Returns false when agent list step not found",
@@ -771,7 +842,9 @@ func (s *StepTestSuite) TestWhenFact() {
 			predicate: func(_ osapi.AgentInfo) bool {
 				return true
 			},
-			wantResult: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns true when target hostname matches and predicate passes",
@@ -795,7 +868,9 @@ func (s *StepTestSuite) TestWhenFact() {
 			predicate: func(a osapi.AgentInfo) bool {
 				return a.OSInfo.Distribution == "Ubuntu"
 			},
-			wantResult: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false when target hostname matches but predicate fails",
@@ -819,7 +894,9 @@ func (s *StepTestSuite) TestWhenFact() {
 			predicate: func(a osapi.AgentInfo) bool {
 				return a.OSInfo.Distribution == "Ubuntu"
 			},
-			wantResult: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns true when predicate matches any agent regardless of target",
@@ -840,7 +917,9 @@ func (s *StepTestSuite) TestWhenFact() {
 			predicate: func(_ osapi.AgentInfo) bool {
 				return true
 			},
-			wantResult: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns true for _all target when any agent matches predicate",
@@ -870,7 +949,9 @@ func (s *StepTestSuite) TestWhenFact() {
 			predicate: func(a osapi.AgentInfo) bool {
 				return a.OSInfo.Distribution == "Ubuntu"
 			},
-			wantResult: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
 			name: "Returns false for _all target when no agent matches predicate",
@@ -894,7 +975,9 @@ func (s *StepTestSuite) TestWhenFact() {
 			predicate: func(a osapi.AgentInfo) bool {
 				return a.OSInfo.Distribution == "Ubuntu"
 			},
-			wantResult: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "Returns false when agent list is empty",
@@ -911,7 +994,9 @@ func (s *StepTestSuite) TestWhenFact() {
 			predicate: func(_ osapi.AgentInfo) bool {
 				return true
 			},
-			wantResult: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 	}
 
@@ -925,7 +1010,7 @@ func (s *StepTestSuite) TestWhenFact() {
 
 			guard := evaluate(step)
 			s.Require().NotNil(guard)
-			s.Equal(tc.wantResult, guard(tc.results))
+			tc.validateFunc(guard(tc.results))
 		})
 	}
 }
@@ -944,32 +1029,46 @@ func (s *StepTestSuite) TestRetry() {
 	orch := New(server.URL, "test-token")
 
 	tests := []struct {
-		name               string
-		retryCount         int
-		opts               []RetryOption
-		expectedString     string
-		expectedRetryCount int
+		name         string
+		retryCount   int
+		opts         []RetryOption
+		validateFunc func(step *Step)
 	}{
 		{
-			name:               "Retry without options",
-			retryCount:         3,
-			opts:               nil,
-			expectedString:     "retry(3)",
-			expectedRetryCount: 3,
+			name:       "Retry without options",
+			retryCount: 3,
+			opts:       nil,
+			validateFunc: func(step *Step) {
+				policy := step.task.RetryPolicy()
+				s.Require().NotNil(policy)
+				s.Equal("retry(3)", policy.String())
+				s.Equal(3, policy.Count())
+				s.Nil(step.task.ErrorStrategy())
+			},
 		},
 		{
-			name:               "Retry with a zero backoff",
-			retryCount:         3,
-			opts:               []RetryOption{WithBackoff(0, 0)},
-			expectedString:     "retry(3)",
-			expectedRetryCount: 3,
+			name:       "Retry with a zero backoff",
+			retryCount: 3,
+			opts:       []RetryOption{WithBackoff(0, 0)},
+			validateFunc: func(step *Step) {
+				policy := step.task.RetryPolicy()
+				s.Require().NotNil(policy)
+				s.Equal("retry(3)", policy.String())
+				s.Equal(3, policy.Count())
+				s.Nil(step.task.ErrorStrategy())
+			},
 		},
 		{
-			name:               "Retry with custom backoff",
-			retryCount:         5,
-			opts:               []RetryOption{WithBackoff(2*time.Second, 30*time.Second)},
-			expectedString:     "retry(5)",
-			expectedRetryCount: 5,
+			name:       "Retry with custom backoff",
+			retryCount: 5,
+			opts:       []RetryOption{WithBackoff(2*time.Second, 30*time.Second)},
+			validateFunc: func(step *Step) {
+				policy := step.task.RetryPolicy()
+				s.Require().NotNil(policy)
+				s.Equal("retry(5)", policy.String())
+				s.Equal(5, policy.Count())
+				s.Nil(step.task.ErrorStrategy())
+			},
 		},
 	}
 
@@ -977,11 +1076,7 @@ func (s *StepTestSuite) TestRetry() {
 		s.Run(tc.name, func() {
 			step := orch.HostnameGet("_any").Retry(tc.retryCount, tc.opts...)
 
-			policy := step.task.RetryPolicy()
-			s.Require().NotNil(policy)
-			s.Equal(tc.expectedString, policy.String())
-			s.Equal(tc.expectedRetryCount, policy.Count())
-			s.Nil(step.task.ErrorStrategy())
+			tc.validateFunc(step)
 		})
 	}
 }
@@ -1007,49 +1102,85 @@ func (s *StepTestSuite) TestUnsafeOps() {
 	orch := New("http://127.0.0.1:1", "token")
 
 	tests := []struct {
-		name string
-		step *Step
-		want bool
+		name         string
+		step         *Step
+		validateFunc func(got bool)
 	}{
 		{
-			name: "CommandExec",
+			name: "CommandExec is unsafe",
 			step: orch.CommandExec("_any", osapi.CommandExecInput{Command: "uptime"}),
-			want: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
-			name: "CommandShell",
+			name: "CommandShell is unsafe",
 			step: orch.CommandShell("_any", osapi.CommandShellInput{Command: "uptime"}),
-			want: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
-			name: "DockerCreate",
+			name: "DockerCreate is unsafe",
 			step: orch.DockerCreate("_any", osapi.DockerCreateInput{}),
-			want: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
 		{
-			name: "DockerExec",
+			name: "DockerExec is unsafe",
 			step: orch.DockerExec("_any", osapi.DockerExecInput{Name: "web"}),
-			want: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
-		{name: "ServiceRestart", step: orch.ServiceRestart("_any", "nginx"), want: true},
 		{
-			name: "ProcessSignal",
+			name: "ServiceRestart is unsafe",
+			step: orch.ServiceRestart("_any", "nginx"),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "ProcessSignal is unsafe",
 			step: orch.ProcessSignal("_any", osapi.ProcessSignalInput{PID: 1}),
-			want: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
-		{name: "PowerReboot", step: orch.PowerReboot("_any", osapi.PowerRebootInput{}), want: true},
 		{
-			name: "PowerShutdown",
-			step: orch.PowerShutdown("_any", osapi.PowerShutdownInput{}),
-			want: true,
+			name: "PowerReboot is unsafe",
+			step: orch.PowerReboot("_any", osapi.PowerRebootInput{}),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
-		{name: "HostnameGet", step: orch.HostnameGet("_any"), want: false},
-		{name: "ServiceStart", step: orch.ServiceStart("_any", "nginx"), want: false},
+		{
+			name: "PowerShutdown is unsafe",
+			step: orch.PowerShutdown("_any", osapi.PowerShutdownInput{}),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "HostnameGet is safe",
+			step: orch.HostnameGet("_any"),
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "ServiceStart is safe",
+			step: orch.ServiceStart("_any", "nginx"),
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			s.Equal(tt.want, tt.step.task.Unsafe())
+			tt.validateFunc(tt.step.task.Unsafe())
 		})
 	}
 }

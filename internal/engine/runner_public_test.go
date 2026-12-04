@@ -108,16 +108,100 @@ func (s *RunnerPublicTestSuite) TestLevelize() {
 	}
 }
 
-func (s *RunnerPublicTestSuite) TestRunTaskStoresResultForAllPaths() {
-	tests := []struct {
+// okChanged is a task that succeeds and reports a change.
+func okChanged(
+	_ context.Context,
+	_ *osapi.Client,
+) (*engine.Result, error) {
+	return &engine.Result{Changed: true}, nil
+}
+
+// okUnchanged is a task that succeeds and reports no change.
+func okUnchanged(
+	_ context.Context,
+	_ *osapi.Client,
+) (*engine.Result, error) {
+	return &engine.Result{}, nil
+}
+
+// failAfter is a task that fails with "boom" after d.
+func failAfter(
+	d time.Duration,
+) engine.TaskFn {
+	return func(
+		_ context.Context,
+		_ *osapi.Client,
+	) (*engine.Result, error) {
+		time.Sleep(d)
+
+		return nil, fmt.Errorf("boom")
+	}
+}
+
+// retryPlan builds a plan with a retry count of 2 and one task "op" that
+// counts its runs in calls and returns err, or no result when noResult is
+// set. configure marks the task before the run.
+func retryPlan(
+	calls *atomic.Int32,
+	err error,
+	noResult bool,
+	configure func(task *engine.Task),
+) (*engine.Plan, *engine.Task) {
+	plan := engine.NewPlan(nil, engine.WithRetry(engine.Retry(2)))
+	task := plan.TaskFunc("op", func(
+		_ context.Context,
+		_ *osapi.Client,
+	) (*engine.Result, error) {
+		calls.Add(1)
+		if noResult {
+			return nil, nil
+		}
+
+		return nil, err
+	})
+	configure(task)
+
+	return plan, task
+}
+
+func (s *RunnerPublicTestSuite) TestRun() {
+	// A row that keeps state between its setup and its validateFunc is built
+	// by a function that declares the state, so that each row has its own.
+	type runRow struct {
 		name         string
-		setup        func() *engine.Plan
-		taskName     string
-		validateFunc func(*engine.Result)
-	}{
+		setup        func(cancel context.CancelFunc) *engine.Plan
+		validateFunc func(runner *engine.ExportRunner, report *engine.Report, err error)
+	}
+
+	retryRow := func(
+		name string,
+		taskErr error,
+		noResult bool,
+		configure func(task *engine.Task),
+		validate func(err error, calls int32, task *engine.Task),
+	) runRow {
+		var calls atomic.Int32
+		var task *engine.Task
+
+		return runRow{
+			name: name,
+			setup: func(_ context.CancelFunc) *engine.Plan {
+				var plan *engine.Plan
+				plan, task = retryPlan(&calls, taskErr, noResult, configure)
+
+				return plan
+			},
+			validateFunc: func(_ *engine.ExportRunner, _ *engine.Report, err error) {
+				validate(err, calls.Load(), task)
+			},
+		}
+	}
+	safe := func(_ *engine.Task) {}
+
+	tests := []runRow{
 		{
 			name: "OnlyIfChanged skip stores StatusSkipped",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
 
 				dep := plan.TaskFunc("dep", func(
@@ -138,15 +222,15 @@ func (s *RunnerPublicTestSuite) TestRunTaskStoresResultForAllPaths() {
 
 				return plan
 			},
-			taskName: "child",
-			validateFunc: func(result *engine.Result) {
+			validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+				result := runner.GetResult("child")
 				s.Require().NotNil(result)
 				s.Equal(engine.StatusSkipped, result.Status)
 			},
 		},
 		{
 			name: "failed task stores StatusFailed",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
 
 				plan.TaskFunc("failing", func(
@@ -158,15 +242,15 @@ func (s *RunnerPublicTestSuite) TestRunTaskStoresResultForAllPaths() {
 
 				return plan
 			},
-			taskName: "failing",
-			validateFunc: func(result *engine.Result) {
+			validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+				result := runner.GetResult("failing")
 				s.Require().NotNil(result)
 				s.Equal(engine.StatusFailed, result.Status)
 			},
 		},
 		{
 			name: "guard-false skip stores StatusSkipped",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
 
 				plan.TaskFunc("guarded", func(
@@ -180,15 +264,15 @@ func (s *RunnerPublicTestSuite) TestRunTaskStoresResultForAllPaths() {
 
 				return plan
 			},
-			taskName: "guarded",
-			validateFunc: func(result *engine.Result) {
+			validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+				result := runner.GetResult("guarded")
 				s.Require().NotNil(result)
 				s.Equal(engine.StatusSkipped, result.Status)
 			},
 		},
 		{
 			name: "dependency-failed skip stores StatusSkipped",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
 
 				dep := plan.TaskFunc("dep", func(
@@ -208,193 +292,127 @@ func (s *RunnerPublicTestSuite) TestRunTaskStoresResultForAllPaths() {
 
 				return plan
 			},
-			taskName: "child",
-			validateFunc: func(result *engine.Result) {
+			validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+				result := runner.GetResult("child")
 				s.Require().NotNil(result)
 				s.Equal(engine.StatusSkipped, result.Status)
 			},
 		},
 		{
 			name: "successful changed task stores StatusChanged",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
-
-				plan.TaskFunc("ok", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					return &engine.Result{Changed: true}, nil
-				})
+				plan.TaskFunc("ok", okChanged)
 
 				return plan
 			},
-			taskName: "ok",
-			validateFunc: func(result *engine.Result) {
+			validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+				result := runner.GetResult("ok")
 				s.Require().NotNil(result)
 				s.Equal(engine.StatusChanged, result.Status)
 			},
 		},
 		{
 			name: "successful unchanged task stores StatusUnchanged",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
-
-				plan.TaskFunc("ok", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					return &engine.Result{Changed: false}, nil
-				})
+				plan.TaskFunc("ok", okUnchanged)
 
 				return plan
 			},
-			taskName: "ok",
-			validateFunc: func(result *engine.Result) {
+			validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+				result := runner.GetResult("ok")
 				s.Require().NotNil(result)
 				s.Equal(engine.StatusUnchanged, result.Status)
 			},
 		},
-	}
+		func() runRow {
+			var guardCalled atomic.Bool
 
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			er := engine.ExportNewRunner(tt.setup())
+			return runRow{
+				name: "guard can see guard-skipped task status",
+				setup: func(_ context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
 
-			_, _ = er.Run(context.Background())
+					guarded := plan.TaskFunc("guarded", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						return &engine.Result{Changed: true}, nil
+					})
+					guarded.When(func(_ engine.Results) bool {
+						return false
+					})
 
-			tt.validateFunc(er.GetResult(tt.taskName))
-		})
-	}
-}
+					observer := plan.TaskFunc("observer", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						return &engine.Result{Changed: false}, nil
+					})
+					observer.DependsOn(guarded)
+					observer.When(func(r engine.Results) bool {
+						guardCalled.Store(true)
+						res := r.Get("guarded")
 
-func (s *RunnerPublicTestSuite) TestDownstreamGuardInspectsSkippedStatus() {
-	tests := []struct {
-		name         string
-		setup        func() (*engine.Plan, *bool)
-		observerName string
-		validateFunc func(bool, *engine.Result)
-	}{
-		{
-			name: "guard can see guard-skipped task status",
-			setup: func() (*engine.Plan, *bool) {
-				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
-				guardCalled := false
+						return res != nil && res.Status == engine.StatusSkipped
+					})
 
-				guarded := plan.TaskFunc("guarded", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					return &engine.Result{Changed: true}, nil
-				})
-				guarded.When(func(_ engine.Results) bool {
-					return false
-				})
+					return plan
+				},
+				validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+					s.True(guardCalled.Load())
+					result := runner.GetResult("observer")
+					s.Require().NotNil(result)
+					s.Equal(engine.StatusUnchanged, result.Status)
+				},
+			}
+		}(),
+		func() runRow {
+			var captured atomic.Value
 
-				observer := plan.TaskFunc("observer", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					return &engine.Result{Changed: false}, nil
-				})
-				observer.DependsOn(guarded)
-				observer.When(func(r engine.Results) bool {
-					guardCalled = true
-					res := r.Get("guarded")
+			return runRow{
+				name: "receives upstream result data",
+				setup: func(_ context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(nil, engine.OnError(engine.StopAll))
 
-					return res != nil && res.Status == engine.StatusSkipped
-				})
+					a := plan.TaskFunc("a", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						return &engine.Result{
+							Changed: true,
+							Data:    map[string]any{"hostname": "web-01"},
+						}, nil
+					})
 
-				return plan, &guardCalled
-			},
-			observerName: "observer",
-			validateFunc: func(guardCalled bool, result *engine.Result) {
-				s.True(guardCalled)
-				s.Require().NotNil(result)
-				s.Equal(engine.StatusUnchanged, result.Status)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			plan, guardCalled := tt.setup()
-			er := engine.ExportNewRunner(plan)
-
-			_, _ = er.Run(context.Background())
-
-			tt.validateFunc(*guardCalled, er.GetResult(tt.observerName))
-		})
-	}
-}
-
-func (s *RunnerPublicTestSuite) TestTaskFuncWithResultsReceivesResults() {
-	tests := []struct {
-		name         string
-		setup        func() (*engine.Plan, *string)
-		validateFunc func(string, error)
-	}{
-		{
-			name: "receives upstream result data",
-			setup: func() (*engine.Plan, *string) {
-				plan := engine.NewPlan(nil, engine.OnError(engine.StopAll))
-				var captured string
-
-				a := plan.TaskFunc("a", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					return &engine.Result{
-						Changed: true,
-						Data:    map[string]any{"hostname": "web-01"},
-					}, nil
-				})
-
-				b := plan.TaskFuncWithResults("b", func(
-					_ context.Context,
-					_ *osapi.Client,
-					results engine.Results,
-				) (*engine.Result, error) {
-					r := results.Get("a")
-					if r != nil {
-						if h, ok := r.Data["hostname"].(string); ok {
-							captured = h
+					b := plan.TaskFuncWithResults("b", func(
+						_ context.Context,
+						_ *osapi.Client,
+						results engine.Results,
+					) (*engine.Result, error) {
+						r := results.Get("a")
+						if r != nil {
+							if h, ok := r.Data["hostname"].(string); ok {
+								captured.Store(h)
+							}
 						}
-					}
 
-					return &engine.Result{Changed: false}, nil
-				})
-				b.DependsOn(a)
+						return &engine.Result{Changed: false}, nil
+					})
+					b.DependsOn(a)
 
-				return plan, &captured
-			},
-			validateFunc: func(captured string, err error) {
-				s.Require().NoError(err)
-				s.Equal("web-01", captured)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			plan, captured := tt.setup()
-
-			_, err := plan.Run(context.Background())
-
-			tt.validateFunc(*captured, err)
-		})
-	}
-}
-
-func (s *RunnerPublicTestSuite) TestTaskResultCarriesData() {
-	tests := []struct {
-		name         string
-		setup        func() *engine.Plan
-		taskName     string
-		validateFunc func(map[string]any)
-	}{
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, _ *engine.Report, err error) {
+					s.Require().NoError(err)
+					s.Equal("web-01", captured.Load())
+				},
+			}
+		}(),
 		{
 			name: "success result includes data",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.StopAll))
 
 				plan.TaskFunc("a", func(
@@ -409,45 +427,24 @@ func (s *RunnerPublicTestSuite) TestTaskResultCarriesData() {
 
 				return plan
 			},
-			taskName: "a",
-			validateFunc: func(data map[string]any) {
-				s.Equal("hello", data["stdout"])
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
+				s.Require().NoError(err)
+
+				var found bool
+				for _, tr := range report.Tasks {
+					if tr.Name == "a" {
+						found = true
+
+						s.Equal("hello", tr.Data["stdout"])
+					}
+				}
+
+				s.True(found)
 			},
 		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			plan := tt.setup()
-
-			report, err := plan.Run(context.Background())
-
-			s.Require().NoError(err)
-
-			var found bool
-			for _, tr := range report.Tasks {
-				if tr.Name == tt.taskName {
-					found = true
-
-					tt.validateFunc(tr.Data)
-				}
-			}
-
-			s.True(found, "task %q should be in report", tt.taskName)
-		})
-	}
-}
-
-func (s *RunnerPublicTestSuite) TestRunTaskPreservesResultOnError() {
-	tests := []struct {
-		name         string
-		setup        func() *engine.Plan
-		taskName     string
-		validateFunc func(*engine.Result)
-	}{
 		{
 			name: "TaskFunc error preserves Changed and HostResults",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
 
 				plan.TaskFunc("failing", func(
@@ -465,45 +462,19 @@ func (s *RunnerPublicTestSuite) TestRunTaskPreservesResultOnError() {
 
 				return plan
 			},
-			taskName: "failing",
-			validateFunc: func(result *engine.Result) {
+			validateFunc: func(runner *engine.ExportRunner, _ *engine.Report, _ error) {
+				result := runner.GetResult("failing")
 				s.Require().NotNil(result)
 				s.Equal(engine.StatusFailed, result.Status)
 				s.True(result.Changed)
 				s.Len(result.HostResults, 2)
 			},
 		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			er := engine.ExportNewRunner(tt.setup())
-
-			_, _ = er.Run(context.Background())
-
-			tt.validateFunc(er.GetResult(tt.taskName))
-		})
-	}
-}
-
-func (s *RunnerPublicTestSuite) TestRunSafety() {
-	ok := func(
-		_ context.Context,
-		_ *osapi.Client,
-	) (*engine.Result, error) {
-		return &engine.Result{Changed: true}, nil
-	}
-
-	tests := []struct {
-		name         string
-		setup        func(cancel context.CancelFunc, calls *atomic.Int32) *engine.Plan
-		validateFunc func(report *engine.Report, err error, calls int32)
-	}{
 		{
 			name: "same-level tasks read the results while siblings write them",
-			setup: func(_ context.CancelFunc, _ *atomic.Int32) *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
-				dep := plan.TaskFunc("dep", ok)
+				dep := plan.TaskFunc("dep", okChanged)
 
 				for i := range 8 {
 					plan.TaskFuncWithResults(
@@ -522,74 +493,82 @@ func (s *RunnerPublicTestSuite) TestRunSafety() {
 							return &engine.Result{}, nil
 						},
 					).DependsOn(dep)
-					plan.TaskFunc(fmt.Sprintf("writer-%d", i), ok).DependsOn(dep)
+					plan.TaskFunc(fmt.Sprintf("writer-%d", i), okChanged).DependsOn(dep)
 				}
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error, _ int32) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.NoError(err)
 				s.Len(report.Tasks, 17)
 			},
 		},
-		{
-			name: "a cancelled context stops the plan before the next level",
-			setup: func(cancel context.CancelFunc, calls *atomic.Int32) *engine.Plan {
-				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
-				a := plan.TaskFunc("a", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
+		func() runRow {
+			var calls atomic.Int32
+
+			return runRow{
+				name: "a cancelled context stops the plan before the next level",
+				setup: func(cancel context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
+					a := plan.TaskFunc("a", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						cancel()
+
+						return &engine.Result{}, nil
+					})
+					plan.TaskFunc("b", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						calls.Add(1)
+
+						return &engine.Result{}, nil
+					}).DependsOn(a)
+
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
+					s.ErrorIs(err, context.Canceled)
+					s.Equal(int32(0), calls.Load())
+					s.Require().Len(report.Tasks, 2)
+					s.Equal(engine.StatusSkipped, report.Tasks[1].Status)
+					s.Equal("plan stopped", report.Tasks[1].Reason)
+				},
+			}
+		}(),
+		func() runRow {
+			var calls atomic.Int32
+
+			return runRow{
+				name: "an already cancelled context runs no task",
+				setup: func(cancel context.CancelFunc) *engine.Plan {
 					cancel()
 
-					return &engine.Result{}, nil
-				})
-				plan.TaskFunc("b", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					calls.Add(1)
+					plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
+					plan.TaskFunc("never", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						calls.Add(1)
 
-					return &engine.Result{}, nil
-				}).DependsOn(a)
+						return &engine.Result{}, nil
+					})
 
-				return plan
-			},
-			validateFunc: func(report *engine.Report, err error, calls int32) {
-				s.ErrorIs(err, context.Canceled)
-				s.Equal(int32(0), calls)
-				s.Require().Len(report.Tasks, 2)
-				s.Equal(engine.StatusSkipped, report.Tasks[1].Status)
-				s.Equal("plan stopped", report.Tasks[1].Reason)
-			},
-		},
-		{
-			name: "an already cancelled context runs no task",
-			setup: func(cancel context.CancelFunc, calls *atomic.Int32) *engine.Plan {
-				cancel()
-
-				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
-				plan.TaskFunc("never", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					calls.Add(1)
-
-					return &engine.Result{}, nil
-				})
-
-				return plan
-			},
-			validateFunc: func(report *engine.Report, err error, calls int32) {
-				s.ErrorIs(err, context.Canceled)
-				s.Equal(int32(0), calls)
-				s.Equal(engine.StatusSkipped, report.Tasks[0].Status)
-				s.Equal("plan stopped", report.Tasks[0].Reason)
-			},
-		},
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
+					s.ErrorIs(err, context.Canceled)
+					s.Equal(int32(0), calls.Load())
+					s.Equal(engine.StatusSkipped, report.Tasks[0].Status)
+					s.Equal("plan stopped", report.Tasks[0].Reason)
+				},
+			}
+		}(),
 		{
 			name: "StopAll stops the tasks beside the failed one, which are skipped",
-			setup: func(_ context.CancelFunc, calls *atomic.Int32) *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				started := make(chan struct{})
 				plan := engine.NewPlan(nil, engine.OnError(engine.StopAll))
 				plan.TaskFunc("fails", func(
@@ -610,8 +589,6 @@ func (s *RunnerPublicTestSuite) TestRunSafety() {
 
 					select {
 					case <-ctx.Done():
-						calls.Add(1)
-
 						return nil, ctx.Err()
 					case <-time.After(5 * time.Second):
 						return &engine.Result{}, nil
@@ -620,7 +597,7 @@ func (s *RunnerPublicTestSuite) TestRunSafety() {
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error, _ int32) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				// The sibling stops at once in its wait. Only the failure
 				// is in the error; the sibling is skipped, not failed.
 				s.EqualError(err, `step "fails": boom`)
@@ -634,7 +611,7 @@ func (s *RunnerPublicTestSuite) TestRunSafety() {
 		},
 		{
 			name: "a nil result with no error fails the task",
-			setup: func(_ context.CancelFunc, _ *atomic.Int32) *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.StopAll))
 				plan.TaskFunc("nil", func(
 					_ context.Context,
@@ -645,34 +622,38 @@ func (s *RunnerPublicTestSuite) TestRunSafety() {
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error, _ int32) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.EqualError(err, `step "nil": task "nil" returned no result`)
 				s.Equal(engine.StatusFailed, report.Tasks[0].Status)
 			},
 		},
-		{
-			name: "a negative retry count runs the task once",
-			setup: func(_ context.CancelFunc, calls *atomic.Int32) *engine.Plan {
-				plan := engine.NewPlan(nil, engine.WithRetry(engine.Retry(-1)))
-				plan.TaskFunc("once", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					calls.Add(1)
+		func() runRow {
+			var calls atomic.Int32
 
-					return &engine.Result{}, nil
-				})
+			return runRow{
+				name: "a negative retry count runs the task once",
+				setup: func(_ context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(nil, engine.WithRetry(engine.Retry(-1)))
+					plan.TaskFunc("once", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						calls.Add(1)
 
-				return plan
-			},
-			validateFunc: func(_ *engine.Report, err error, calls int32) {
-				s.NoError(err)
-				s.Equal(int32(1), calls)
-			},
-		},
+						return &engine.Result{}, nil
+					})
+
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, _ *engine.Report, err error) {
+					s.NoError(err)
+					s.Equal(int32(1), calls.Load())
+				},
+			}
+		}(),
 		{
 			name: "a panic in a task fails the task",
-			setup: func(_ context.CancelFunc, _ *atomic.Int32) *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
 				plan.TaskFunc("panics", func(
 					_ context.Context,
@@ -683,117 +664,91 @@ func (s *RunnerPublicTestSuite) TestRunSafety() {
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error, _ int32) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.ErrorContains(err, `task "panics" panicked: bad input`)
 				s.Equal(engine.StatusFailed, report.Tasks[0].Status)
 				s.ErrorContains(report.Tasks[0].Error, `task "panics" panicked: bad input`)
-				s.ErrorContains(report.Tasks[0].Error, "goroutine", "the error carries the stack")
+				s.ErrorContains(report.Tasks[0].Error, "goroutine")
 			},
 		},
 		{
 			name: "a panic in a guard fails the task and frees the lock",
-			setup: func(_ context.CancelFunc, _ *atomic.Int32) *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.OnError(engine.Continue))
-				plan.TaskFunc("guarded", ok).When(func(_ engine.Results) bool {
+				plan.TaskFunc("guarded", okChanged).When(func(_ engine.Results) bool {
 					panic("bad guard")
 				})
-				plan.TaskFunc("beside", ok)
+				plan.TaskFunc("beside", okChanged)
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error, _ int32) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.Error(err)
 				s.Len(report.Tasks, 2)
 				s.Equal(engine.StatusFailed, report.Tasks[0].Status)
 				s.Equal(engine.StatusChanged, report.Tasks[1].Status)
 			},
 		},
-		{
-			name: "a retry stops when the context is cancelled",
-			setup: func(cancel context.CancelFunc, calls *atomic.Int32) *engine.Plan {
-				plan := engine.NewPlan(nil, engine.WithRetry(engine.Retry(5)))
-				plan.TaskFunc("cancels", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					calls.Add(1)
-					cancel()
-
-					return nil, fmt.Errorf("boom")
-				})
-
-				return plan
-			},
-			validateFunc: func(_ *engine.Report, err error, calls int32) {
-				s.Error(err)
-				s.Equal(int32(1), calls)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-
+		func() runRow {
 			var calls atomic.Int32
 
-			plan := tt.setup(cancel, &calls)
-			report, err := engine.ExportNewRunner(plan).Run(ctx)
+			return runRow{
+				name: "a retry stops when the context is cancelled",
+				setup: func(cancel context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(nil, engine.WithRetry(engine.Retry(5)))
+					plan.TaskFunc("cancels", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						calls.Add(1)
+						cancel()
 
-			s.Require().NotNil(report)
-			tt.validateFunc(report, err, calls.Load())
-		})
-	}
-}
+						return nil, fmt.Errorf("boom")
+					})
 
-func (s *RunnerPublicTestSuite) TestRunStrategyAndReport() {
-	ok := func(
-		_ context.Context,
-		_ *osapi.Client,
-	) (*engine.Result, error) {
-		return &engine.Result{Changed: true}, nil
-	}
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, _ *engine.Report, err error) {
+					s.Error(err)
+					s.Equal(int32(1), calls.Load())
+				},
+			}
+		}(),
+		func() runRow {
+			var calls atomic.Int32
 
-	tests := []struct {
-		name         string
-		setup        func(calls *atomic.Int32) *engine.Plan
-		validateFunc func(report *engine.Report, err error, calls int32)
-	}{
-		{
-			name: "a step retries and then continues the plan",
-			setup: func(calls *atomic.Int32) *engine.Plan {
-				plan := engine.NewPlan(nil)
-				flaky := plan.TaskFunc("flaky", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					calls.Add(1)
+			return runRow{
+				name: "a step retries and then continues the plan",
+				setup: func(_ context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(nil)
+					flaky := plan.TaskFunc("flaky", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						calls.Add(1)
 
-					return nil, fmt.Errorf("boom")
-				})
-				flaky.Retry(engine.Retry(2))
-				flaky.OnError(engine.Continue)
+						return nil, fmt.Errorf("boom")
+					})
+					flaky.Retry(engine.Retry(2))
+					flaky.OnError(engine.Continue)
 
-				independent := plan.TaskFunc("first", ok)
-				plan.TaskFunc("later", ok).DependsOn(independent)
+					independent := plan.TaskFunc("first", okChanged)
+					plan.TaskFunc("later", okChanged).DependsOn(independent)
 
-				return plan
-			},
-			validateFunc: func(report *engine.Report, err error, calls int32) {
-				s.Error(err)
-				s.Equal(int32(3), calls)
-				statuses := map[string]engine.Status{}
-				for _, tr := range report.Tasks {
-					statuses[tr.Name] = tr.Status
-				}
-				s.Equal(engine.StatusFailed, statuses["flaky"])
-				s.Equal(engine.StatusChanged, statuses["later"])
-			},
-		},
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
+					s.Error(err)
+					s.Equal(int32(3), calls.Load())
+					statuses := statusMap(report)
+					s.Equal(engine.StatusFailed, statuses["flaky"])
+					s.Equal(engine.StatusChanged, statuses["later"])
+				},
+			}
+		}(),
 		{
 			name: "the error joins each failure of the level, with its step",
-			setup: func(_ *atomic.Int32) *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				// Both tasks start before either fails, so that neither
 				// sees the cancel of the other.
 				var started sync.WaitGroup
@@ -817,217 +772,194 @@ func (s *RunnerPublicTestSuite) TestRunStrategyAndReport() {
 
 				return plan
 			},
-			validateFunc: func(_ *engine.Report, err error, _ int32) {
+			validateFunc: func(_ *engine.ExportRunner, _ *engine.Report, err error) {
 				s.Require().Error(err)
 				s.Contains(err.Error(), `step "a": boom a`)
 				s.Contains(err.Error(), `step "b": boom b`)
 			},
 		},
-		{
-			name: "the steps after a stop are in the report as skipped",
-			setup: func(calls *atomic.Int32) *engine.Plan {
-				plan := engine.NewPlan(nil)
-				fails := plan.TaskFunc("fails", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					return nil, fmt.Errorf("boom")
-				})
-				next := plan.TaskFunc("next", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					calls.Add(1)
-
-					return &engine.Result{}, nil
-				})
-				next.DependsOn(fails)
-				plan.TaskFunc("last", ok).DependsOn(next)
-
-				return plan
-			},
-			validateFunc: func(report *engine.Report, err error, calls int32) {
-				s.EqualError(err, `step "fails": boom`)
-				s.Equal(int32(0), calls)
-				s.Require().Len(report.Tasks, 3)
-
-				for _, tr := range report.Tasks[1:] {
-					s.Equal(engine.StatusSkipped, tr.Status)
-					s.Equal("plan stopped", tr.Reason)
-				}
-			},
-		},
-		{
-			name: "a plan-level retry applies to a task with no retry of its own",
-			setup: func(calls *atomic.Int32) *engine.Plan {
-				plan := engine.NewPlan(
-					nil,
-					engine.OnError(engine.Continue),
-					engine.WithRetry(engine.Retry(1)),
-				)
-				plan.TaskFunc("flaky", func(
-					_ context.Context,
-					_ *osapi.Client,
-				) (*engine.Result, error) {
-					calls.Add(1)
-
-					return nil, fmt.Errorf("boom")
-				})
-
-				return plan
-			},
-			validateFunc: func(_ *engine.Report, err error, calls int32) {
-				s.Error(err)
-				s.Equal(int32(2), calls)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
+		func() runRow {
 			var calls atomic.Int32
 
-			plan := tt.setup(&calls)
-			report, err := engine.ExportNewRunner(plan).Run(context.Background())
+			return runRow{
+				name: "the steps after a stop are in the report as skipped",
+				setup: func(_ context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(nil)
+					fails := plan.TaskFunc("fails", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						return nil, fmt.Errorf("boom")
+					})
+					next := plan.TaskFunc("next", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						calls.Add(1)
 
-			s.Require().NotNil(report)
-			tt.validateFunc(report, err, calls.Load())
-		})
-	}
-}
+						return &engine.Result{}, nil
+					})
+					next.DependsOn(fails)
+					plan.TaskFunc("last", okChanged).DependsOn(next)
 
-func (s *RunnerPublicTestSuite) TestRunRetryClassification() {
-	apiError := func(code int) error {
-		return &osapi.APIError{StatusCode: code, Message: "api"}
-	}
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
+					s.EqualError(err, `step "fails": boom`)
+					s.Equal(int32(0), calls.Load())
+					s.Require().Len(report.Tasks, 3)
 
-	tests := []struct {
-		name         string
-		err          error
-		noResult     bool
-		unsafe       bool
-		retryUnsafe  bool
-		expectedRuns int32
-	}{
-		{
-			name:         "a 500 is retried",
-			err:          &osapi.ServerError{APIError: osapi.APIError{StatusCode: 500}},
-			expectedRuns: 3,
-		},
-		{
-			name:         "a 429 is retried",
-			err:          apiError(429),
-			expectedRuns: 3,
-		},
-		{
-			name:         "a lost connection is retried",
-			err:          fmt.Errorf("dial tcp: connection refused"),
-			expectedRuns: 3,
-		},
-		{
-			name: "a 400 is not retried",
-			err: &osapi.ValidationError{
-				APIError: osapi.APIError{StatusCode: 400},
+					for _, tr := range report.Tasks[1:] {
+						s.Equal(engine.StatusSkipped, tr.Status)
+						s.Equal("plan stopped", tr.Reason)
+					}
+				},
+			}
+		}(),
+		func() runRow {
+			var calls atomic.Int32
+
+			return runRow{
+				name: "a plan-level retry applies to a task with no retry of its own",
+				setup: func(_ context.CancelFunc) *engine.Plan {
+					plan := engine.NewPlan(
+						nil,
+						engine.OnError(engine.Continue),
+						engine.WithRetry(engine.Retry(1)),
+					)
+					plan.TaskFunc("flaky", func(
+						_ context.Context,
+						_ *osapi.Client,
+					) (*engine.Result, error) {
+						calls.Add(1)
+
+						return nil, fmt.Errorf("boom")
+					})
+
+					return plan
+				},
+				validateFunc: func(_ *engine.ExportRunner, _ *engine.Report, err error) {
+					s.Error(err)
+					s.Equal(int32(2), calls.Load())
+				},
+			}
+		}(),
+		retryRow(
+			"a 500 is retried",
+			&osapi.ServerError{APIError: osapi.APIError{StatusCode: 500}},
+			false,
+			safe,
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(3), calls)
+				s.False(task.Unsafe())
 			},
-			expectedRuns: 1,
-		},
-		{
-			name: "a wrapped 404 is not retried",
-			err: fmt.Errorf("get: %w", &osapi.NotFoundError{
+		),
+		retryRow(
+			"a 429 is retried",
+			&osapi.APIError{StatusCode: 429, Message: "api"},
+			false,
+			safe,
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(3), calls)
+				s.False(task.Unsafe())
+			},
+		),
+		retryRow(
+			"a lost connection is retried",
+			fmt.Errorf("dial tcp: connection refused"),
+			false,
+			safe,
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(3), calls)
+				s.False(task.Unsafe())
+			},
+		),
+		retryRow(
+			"a 400 is not retried",
+			&osapi.ValidationError{APIError: osapi.APIError{StatusCode: 400}},
+			false,
+			safe,
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(1), calls)
+				s.False(task.Unsafe())
+			},
+		),
+		retryRow(
+			"a wrapped 404 is not retried",
+			fmt.Errorf("get: %w", &osapi.NotFoundError{
 				APIError: osapi.APIError{StatusCode: 404},
 			}),
-			expectedRuns: 1,
-		},
-		{
-			name:         "a permanent error is not retried",
-			err:          engine.Permanent(fmt.Errorf("bad input")),
-			expectedRuns: 1,
-		},
-		{
-			name:         "a task with no result is not retried",
-			noResult:     true,
-			expectedRuns: 1,
-		},
-		{
-			name:         "an unsafe task is not retried",
-			err:          apiError(503),
-			unsafe:       true,
-			expectedRuns: 1,
-		},
-		{
-			name:         "an unsafe task that allows it is retried",
-			err:          apiError(503),
-			unsafe:       true,
-			retryUnsafe:  true,
-			expectedRuns: 3,
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			var calls atomic.Int32
-
-			plan := engine.NewPlan(nil, engine.WithRetry(engine.Retry(2)))
-			task := plan.TaskFunc("op", func(
-				_ context.Context,
-				_ *osapi.Client,
-			) (*engine.Result, error) {
-				calls.Add(1)
-				if tt.noResult {
-					return nil, nil
-				}
-
-				return nil, tt.err
-			})
-			if tt.unsafe {
+			false,
+			safe,
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(1), calls)
+				s.False(task.Unsafe())
+			},
+		),
+		retryRow(
+			"a permanent error is not retried",
+			engine.Permanent(fmt.Errorf("bad input")),
+			false,
+			safe,
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(1), calls)
+				s.False(task.Unsafe())
+			},
+		),
+		retryRow(
+			"a task with no result is not retried",
+			nil,
+			true,
+			safe,
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(1), calls)
+				s.False(task.Unsafe())
+			},
+		),
+		retryRow(
+			"an unsafe task is not retried",
+			&osapi.APIError{StatusCode: 503, Message: "api"},
+			false,
+			func(task *engine.Task) {
 				task.SetUnsafe()
-			}
-			if tt.retryUnsafe {
+			},
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(1), calls)
+				s.True(task.Unsafe())
+			},
+		),
+		retryRow(
+			"an unsafe task that allows it is retried",
+			&osapi.APIError{StatusCode: 503, Message: "api"},
+			false,
+			func(task *engine.Task) {
+				task.SetUnsafe()
 				task.SetRetryUnsafe()
-			}
-
-			_, err := engine.ExportNewRunner(plan).Run(context.Background())
-
-			s.Error(err)
-			s.Equal(tt.expectedRuns, calls.Load())
-			s.Equal(tt.unsafe, task.Unsafe())
-		})
-	}
-}
-
-func (s *RunnerPublicTestSuite) TestRunReview() {
-	failAfter := func(d time.Duration) engine.TaskFn {
-		return func(
-			_ context.Context,
-			_ *osapi.Client,
-		) (*engine.Result, error) {
-			time.Sleep(d)
-
-			return nil, fmt.Errorf("boom")
-		}
-	}
-	ok := func(
-		_ context.Context,
-		_ *osapi.Client,
-	) (*engine.Result, error) {
-		return &engine.Result{}, nil
-	}
-
-	tests := []struct {
-		name         string
-		setup        func() *engine.Plan
-		validateFunc func(report *engine.Report, err error)
-	}{
+			},
+			func(err error, calls int32, task *engine.Task) {
+				s.Error(err)
+				s.Equal(int32(3), calls)
+				s.True(task.Unsafe())
+			},
+		),
 		{
 			name: "a failed Continue task makes Run return its error",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil)
 				plan.TaskFunc("a", failAfter(0)).OnError(engine.Continue)
-				plan.TaskFunc("b", ok)
+				plan.TaskFunc("b", okUnchanged)
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.ErrorContains(err, `step "a": boom`)
 				s.Equal(engine.StatusFailed, statusMap(report)["a"])
 				s.Equal(engine.StatusUnchanged, statusMap(report)["b"])
@@ -1035,14 +967,14 @@ func (s *RunnerPublicTestSuite) TestRunReview() {
 		},
 		{
 			name: "a task that the plan never reached has its own short duration",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil)
 				a := plan.TaskFunc("a", failAfter(200*time.Millisecond))
-				plan.TaskFunc("b", ok).DependsOn(a)
+				plan.TaskFunc("b", okUnchanged).DependsOn(a)
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.Error(err)
 
 				for _, tr := range report.Tasks {
@@ -1055,7 +987,7 @@ func (s *RunnerPublicTestSuite) TestRunReview() {
 		},
 		{
 			name: "a sibling that wraps the cancel with %v is stopped, not failed",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil)
 				plan.TaskFunc("fail", failAfter(50*time.Millisecond))
 				plan.TaskFunc("sib", func(
@@ -1069,7 +1001,7 @@ func (s *RunnerPublicTestSuite) TestRunReview() {
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.ErrorContains(err, `step "fail": boom`)
 				s.NotContains(err.Error(), `step "sib"`)
 
@@ -1083,21 +1015,39 @@ func (s *RunnerPublicTestSuite) TestRunReview() {
 		},
 		{
 			name: "a sibling that fails on its own after the cancel stays failed",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
+				// The sibling must start before the cancel: a task that
+				// the plan stopped before it started is skipped, not run.
+				started := make(chan struct{})
 				plan := engine.NewPlan(nil)
-				plan.TaskFunc("fail", failAfter(0))
-				plan.TaskFunc("sib", failAfter(50*time.Millisecond))
+				plan.TaskFunc("fail", func(
+					_ context.Context,
+					_ *osapi.Client,
+				) (*engine.Result, error) {
+					<-started
+
+					return nil, fmt.Errorf("boom")
+				})
+				plan.TaskFunc("sib", func(
+					ctx context.Context,
+					_ *osapi.Client,
+				) (*engine.Result, error) {
+					close(started)
+					<-ctx.Done()
+
+					return nil, fmt.Errorf("boom")
+				})
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.ErrorContains(err, `step "sib": boom`)
 				s.Equal(engine.StatusFailed, statusMap(report)["sib"])
 			},
 		},
 		{
 			name: "a panic in a plan or level hook does not stop the run",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				boom := func() { panic("hook") }
 				plan := engine.NewPlan(nil, engine.WithHooks(engine.Hooks{
 					BeforePlan:  func(engine.PlanSummary) { boom() },
@@ -1105,27 +1055,27 @@ func (s *RunnerPublicTestSuite) TestRunReview() {
 					AfterLevel:  func(int, []engine.TaskResult) { boom() },
 					AfterPlan:   func(*engine.Report) { boom() },
 				}))
-				plan.TaskFunc("a", ok)
+				plan.TaskFunc("a", okUnchanged)
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.NoError(err)
 				s.Equal(engine.StatusUnchanged, statusMap(report)["a"])
 			},
 		},
 		{
 			name: "a panic in the skip hook of a task the plan never reached is dropped",
-			setup: func() *engine.Plan {
+			setup: func(_ context.CancelFunc) *engine.Plan {
 				plan := engine.NewPlan(nil, engine.WithHooks(engine.Hooks{
 					OnSkip: func(*engine.Task, string) { panic("hook") },
 				}))
 				a := plan.TaskFunc("a", failAfter(0))
-				plan.TaskFunc("b", ok).DependsOn(a)
+				plan.TaskFunc("b", okUnchanged).DependsOn(a)
 
 				return plan
 			},
-			validateFunc: func(report *engine.Report, err error) {
+			validateFunc: func(_ *engine.ExportRunner, report *engine.Report, err error) {
 				s.ErrorContains(err, `step "a": boom`)
 				s.Equal(engine.StatusSkipped, statusMap(report)["b"])
 			},
@@ -1134,10 +1084,14 @@ func (s *RunnerPublicTestSuite) TestRunReview() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			report, err := tt.setup().Run(context.Background())
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+
+			runner := engine.ExportNewRunner(tt.setup(cancel))
+			report, err := runner.Run(ctx)
 
 			s.Require().NotNil(report)
-			tt.validateFunc(report, err)
+			tt.validateFunc(runner, report, err)
 		})
 	}
 }

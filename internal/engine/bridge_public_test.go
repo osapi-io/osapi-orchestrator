@@ -147,29 +147,57 @@ func (s *BridgePublicTestSuite) TestStructToMap() {
 
 func (s *BridgePublicTestSuite) TestHostFailed() {
 	tests := []struct {
-		name string
-		hr   engine.HostResult
-		want bool
+		name         string
+		hr           engine.HostResult
+		validateFunc func(got bool)
 	}{
-		{name: "ok is not a failure", hr: engine.HostResult{Status: "ok"}, want: false},
-		{name: "failed is a failure", hr: engine.HostResult{Status: "failed"}, want: true},
+		{
+			name: "ok is not a failure",
+			hr:   engine.HostResult{Status: "ok"},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "failed is a failure",
+			hr:   engine.HostResult{Status: "failed"},
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
 		{
 			name: "skipped is not a failure, though it carries an error",
 			hr:   engine.HostResult{Status: "skipped", Error: "unsupported"},
-			want: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
-		{name: "timeout is a failure", hr: engine.HostResult{Status: "timeout"}, want: true},
+		{
+			name: "timeout is a failure",
+			hr:   engine.HostResult{Status: "timeout"},
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
 		{
 			name: "an error with no status is a failure",
 			hr:   engine.HostResult{Error: "boom"},
-			want: true,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
 		},
-		{name: "no status and no error is not a failure", hr: engine.HostResult{}, want: false},
+		{
+			name: "no status and no error is not a failure",
+			hr:   engine.HostResult{},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
 	}
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			s.Equal(tc.want, engine.HostFailed(tc.hr))
+			tc.validateFunc(engine.HostFailed(tc.hr))
 		})
 	}
 }
@@ -210,7 +238,7 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 				hr := result.HostResults[0]
 				s.Equal("web-01", hr.Hostname)
 				s.False(hr.Changed)
-				s.Require().NotNil(hr.Data, "Data should be auto-populated via StructToMap")
+				s.Require().NotNil(hr.Data)
 				s.Equal("web-01", hr.Data["hostname"])
 			},
 		},
@@ -347,7 +375,7 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 				s.Require().NotNil(hr.Data)
 				s.Equal("value", hr.Data["custom"])
 				_, hasHostname := hr.Data["hostname"]
-				s.False(hasHostname, "mapper-set Data should not be overwritten")
+				s.False(hasHostname)
 			},
 		},
 		{

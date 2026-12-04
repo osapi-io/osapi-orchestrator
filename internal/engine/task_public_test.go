@@ -235,29 +235,37 @@ func (s *TaskPublicTestSuite) TestEvaluate() {
 	no := func(_ engine.Results) bool { return false }
 
 	tests := []struct {
-		name       string
-		setup      func(task *engine.Task)
-		wantRun    bool
-		wantReason string
+		name         string
+		setup        func(task *engine.Task)
+		validateFunc func(run bool, reason string)
 	}{
 		{
-			name:    "a task with no guard runs",
-			setup:   func(_ *engine.Task) {},
-			wantRun: true,
+			name:  "a task with no guard runs",
+			setup: func(_ *engine.Task) {},
+			validateFunc: func(run bool, reason string) {
+				s.True(run)
+				s.Empty(reason)
+			},
 		},
 		{
 			name: "When gives its default reason",
 			setup: func(task *engine.Task) {
 				task.When(no)
 			},
-			wantReason: "guard returned false",
+			validateFunc: func(run bool, reason string) {
+				s.False(run)
+				s.Equal("guard returned false", reason)
+			},
 		},
 		{
 			name: "WhenWithReason gives its reason",
 			setup: func(task *engine.Task) {
 				task.WhenWithReason(no, "host is unreachable")
 			},
-			wantReason: "host is unreachable",
+			validateFunc: func(run bool, reason string) {
+				s.False(run)
+				s.Equal("host is unreachable", reason)
+			},
 		},
 		{
 			name: "Check gives its own reason",
@@ -266,7 +274,10 @@ func (s *TaskPublicTestSuite) TestEvaluate() {
 					return false, "dynamic reason"
 				})
 			},
-			wantReason: "dynamic reason",
+			validateFunc: func(run bool, reason string) {
+				s.False(run)
+				s.Equal("dynamic reason", reason)
+			},
 		},
 		{
 			name: "guards join with AND: a later guard that fails skips the task",
@@ -274,7 +285,10 @@ func (s *TaskPublicTestSuite) TestEvaluate() {
 				task.WhenWithReason(yes, "first")
 				task.WhenWithReason(no, "second")
 			},
-			wantReason: "second",
+			validateFunc: func(run bool, reason string) {
+				s.False(run)
+				s.Equal("second", reason)
+			},
 		},
 		{
 			name: "the first guard that fails gives the reason",
@@ -282,7 +296,10 @@ func (s *TaskPublicTestSuite) TestEvaluate() {
 				task.WhenWithReason(no, "first")
 				task.WhenWithReason(no, "second")
 			},
-			wantReason: "first",
+			validateFunc: func(run bool, reason string) {
+				s.False(run)
+				s.Equal("first", reason)
+			},
 		},
 		{
 			name: "each guard holds",
@@ -290,7 +307,10 @@ func (s *TaskPublicTestSuite) TestEvaluate() {
 				task.WhenWithReason(yes, "first")
 				task.WhenWithReason(yes, "second")
 			},
-			wantRun: true,
+			validateFunc: func(run bool, reason string) {
+				s.True(run)
+				s.Empty(reason)
+			},
 		},
 	}
 
@@ -299,9 +319,7 @@ func (s *TaskPublicTestSuite) TestEvaluate() {
 			task := engine.NewTaskFunc("t", noop)
 			tt.setup(task)
 
-			run, reason := task.Evaluate(engine.Results{})
-			s.Equal(tt.wantRun, run)
-			s.Equal(tt.wantReason, reason)
+			tt.validateFunc(task.Evaluate(engine.Results{}))
 		})
 	}
 }

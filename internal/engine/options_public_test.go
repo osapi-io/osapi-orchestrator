@@ -267,31 +267,31 @@ func (s *OptionsPublicTestSuite) TestBackoffDelay() {
 
 func (s *OptionsPublicTestSuite) TestJitter() {
 	tests := []struct {
-		name  string
-		delay time.Duration
-		low   time.Duration
-		high  time.Duration
+		name         string
+		delay        time.Duration
+		validateFunc func(got time.Duration)
 	}{
 		{
 			name:  "a delay is spread over its upper half",
 			delay: 100 * time.Millisecond,
-			low:   50 * time.Millisecond,
-			high:  100 * time.Millisecond,
+			validateFunc: func(got time.Duration) {
+				s.GreaterOrEqual(got, 50*time.Millisecond)
+				s.LessOrEqual(got, 100*time.Millisecond)
+			},
 		},
 		{
 			name:  "a delay of 1ns or less is kept",
 			delay: 1,
-			low:   1,
-			high:  1,
+			validateFunc: func(got time.Duration) {
+				s.Equal(time.Duration(1), got)
+			},
 		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			for range 200 {
-				got := engine.ExportJitter(tt.delay)
-				s.GreaterOrEqual(got, tt.low)
-				s.LessOrEqual(got, tt.high)
+				tt.validateFunc(engine.ExportJitter(tt.delay))
 			}
 		})
 	}
