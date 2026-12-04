@@ -46,34 +46,92 @@ func (s *RetryablePublicTestSuite) TestRetryable() {
 	}
 
 	tests := []struct {
-		name string
-		err  error
-		want bool
+		name         string
+		err          error
+		validateFunc func(got bool)
 	}{
-		{name: "a 500", err: api(500), want: true},
-		{name: "a 503", err: api(503), want: true},
-		{name: "a 408", err: api(408), want: true},
-		{name: "a 429", err: api(429), want: true},
-		{name: "a 400", err: api(400), want: false},
+		{
+			name: "a 500",
+			err:  api(500),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "a 503",
+			err:  api(503),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "a 408",
+			err:  api(408),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "a 429",
+			err:  api(429),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "a 400",
+			err:  api(400),
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
 		{
 			name: "a 401 auth error",
 			err:  &osapi.AuthError{APIError: osapi.APIError{StatusCode: 401}},
-			want: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
 		{
 			name: "a 409 conflict",
 			err:  &osapi.ConflictError{APIError: osapi.APIError{StatusCode: 409}},
-			want: false,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
 		},
-		{name: "a cancelled context", err: fmt.Errorf("call: %w", context.Canceled), want: false},
-		{name: "a deadline of one attempt", err: context.DeadlineExceeded, want: true},
-		{name: "a permanent error", err: engine.Permanent(api(503)), want: false},
-		{name: "an error with no type", err: errors.New("connection reset"), want: true},
+		{
+			name: "a cancelled context",
+			err:  fmt.Errorf("call: %w", context.Canceled),
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "a deadline of one attempt",
+			err:  context.DeadlineExceeded,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "a permanent error",
+			err:  engine.Permanent(api(503)),
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "an error with no type",
+			err:  errors.New("connection reset"),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			s.Equal(tt.want, engine.Retryable(tt.err))
+			tt.validateFunc(engine.Retryable(tt.err))
 		})
 	}
 }

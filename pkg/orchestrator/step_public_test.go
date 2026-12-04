@@ -276,11 +276,16 @@ func (s *StepPublicTestSuite) TestOnlyIfFailed() {
 
 				s.False(ran)
 				s.Require().NotNil(report)
+				got := map[string]string{}
 				for _, tr := range report.Tasks {
 					if tr.Name == "middle" || tr.Name == "cleanup" {
-						s.Equal("skipped", string(tr.Status), tr.Name)
+						got[tr.Name] = string(tr.Status)
 					}
 				}
+				s.Equal(map[string]string{
+					"middle":  "skipped",
+					"cleanup": "skipped",
+				}, got)
 			},
 		},
 	}
@@ -510,15 +515,24 @@ func (s *StepPublicTestSuite) TestGuardsAndFailures() {
 		return nil, errors.New("boom")
 	}
 	always := func(_ orchestrator.Results) bool { return true }
+	// stepReason is the reason of the task named "step" in the report.
+	stepReason := func(report *orchestrator.Report) string {
+		for _, tr := range report.Tasks {
+			if tr.Name == "step" {
+				return tr.Reason
+			}
+		}
+
+		return ""
+	}
 
 	tests := []struct {
-		name       string
-		setup      func(o *orchestrator.Orchestrator, ran *bool)
-		wantRan    bool
-		wantReason string
-		// wantErr is the error that Run returns: a step that failed with
-		// ContinueOnError lets the plan go on, and Run still reports it.
-		wantErr string
+		name  string
+		setup func(o *orchestrator.Orchestrator, ran *bool)
+		// validateFunc gets what Run returns and whether "step" ran. A
+		// step that failed with ContinueOnError lets the plan go on, and
+		// Run still reports its error.
+		validateFunc func(report *orchestrator.Report, err error, ran bool)
 	}{
 		{
 			name: "When does not replace OnlyIfAllChanged",
@@ -529,7 +543,11 @@ func (s *StepPublicTestSuite) TestGuardsAndFailures() {
 					OnlyIfAllChanged().
 					When(always)
 			},
-			wantReason: "only-if-all-changed: not all dependencies changed",
+			validateFunc: func(report *orchestrator.Report, err error, ran bool) {
+				s.Require().NoError(err)
+				s.False(ran)
+				s.Equal("only-if-all-changed: not all dependencies changed", stepReason(report))
+			},
 		},
 		{
 			name: "a step with a When guard is skipped after a failed dependency",
@@ -537,8 +555,11 @@ func (s *StepPublicTestSuite) TestGuardsAndFailures() {
 				dep := o.TaskFunc("dep", fails).ContinueOnError()
 				o.TaskFunc("step", record(ran)).After(dep).When(always)
 			},
-			wantReason: "dependency failed",
-			wantErr:    `step "dep": boom`,
+			validateFunc: func(report *orchestrator.Report, err error, ran bool) {
+				s.Require().ErrorContains(err, `step "dep": boom`)
+				s.False(ran)
+				s.Equal("dependency failed", stepReason(report))
+			},
 		},
 		{
 			name: "OnlyIfFailed runs after a failed dependency",
@@ -546,8 +567,11 @@ func (s *StepPublicTestSuite) TestGuardsAndFailures() {
 				dep := o.TaskFunc("dep", fails).ContinueOnError()
 				o.TaskFunc("step", record(ran)).After(dep).OnlyIfFailed().When(always)
 			},
-			wantRan: true,
-			wantErr: `step "dep": boom`,
+			validateFunc: func(report *orchestrator.Report, err error, ran bool) {
+				s.Require().ErrorContains(err, `step "dep": boom`)
+				s.True(ran)
+				s.Empty(stepReason(report))
+			},
 		},
 		{
 			name: "a step retries and then continues",
@@ -555,8 +579,11 @@ func (s *StepPublicTestSuite) TestGuardsAndFailures() {
 				o.TaskFunc("dep", fails).Retry(1).ContinueOnError()
 				o.TaskFunc("step", record(ran))
 			},
-			wantRan: true,
-			wantErr: `step "dep": boom`,
+			validateFunc: func(report *orchestrator.Report, err error, ran bool) {
+				s.Require().ErrorContains(err, `step "dep": boom`)
+				s.True(ran)
+				s.Empty(stepReason(report))
+			},
 		},
 	}
 
@@ -567,18 +594,7 @@ func (s *StepPublicTestSuite) TestGuardsAndFailures() {
 			tt.setup(o, &ran)
 
 			report, err := o.Run(context.Background())
-			if tt.wantErr != "" {
-				s.Require().ErrorContains(err, tt.wantErr)
-			} else {
-				s.Require().NoError(err)
-			}
-			s.Equal(tt.wantRan, ran)
-
-			for _, tr := range report.Tasks {
-				if tr.Name == "step" {
-					s.Equal(tt.wantReason, tr.Reason)
-				}
-			}
+			tt.validateFunc(report, err, ran)
 		})
 	}
 }

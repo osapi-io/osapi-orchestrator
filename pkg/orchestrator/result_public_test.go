@@ -299,35 +299,42 @@ func (s *ResultPublicTestSuite) TestReportHostResults() {
 	}
 
 	tests := []struct {
-		name  string
-		task  string
-		names []string
+		name         string
+		task         string
+		validateFunc func(got []orchestrator.HostResult)
 	}{
 		{
-			name:  "One host result for each item",
-			task:  "list-interface",
-			names: []string{"eth0", "lo"},
+			name: "a task with items has one host result for each item",
+			task: "list-interface",
+			validateFunc: func(got []orchestrator.HostResult) {
+				s.Require().Len(got, 2)
+				for i, want := range []string{"eth0", "lo"} {
+					var entry osapi.InterfaceEntry
+					s.Require().NoError(got[i].Decode(&entry))
+					s.Equal(want, entry.Name)
+					s.Equal("web-01", got[i].Hostname)
+				}
+			},
 		},
-		{name: "A task with no host results", task: "health-check"},
-		{name: "An unknown task", task: "missing"},
+		{
+			name: "a task with no host results returns nil",
+			task: "health-check",
+			validateFunc: func(got []orchestrator.HostResult) {
+				s.Nil(got)
+			},
+		},
+		{
+			name: "an unknown task returns nil",
+			task: "missing",
+			validateFunc: func(got []orchestrator.HostResult) {
+				s.Nil(got)
+			},
+		},
 	}
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			got := report.HostResults(tc.task)
-			if tc.names == nil {
-				s.Nil(got)
-
-				return
-			}
-
-			s.Require().Len(got, len(tc.names))
-			for i, want := range tc.names {
-				var entry osapi.InterfaceEntry
-				s.Require().NoError(got[i].Decode(&entry))
-				s.Equal(want, entry.Name)
-				s.Equal("web-01", got[i].Hostname)
-			}
+			tc.validateFunc(report.HostResults(tc.task))
 		})
 	}
 }

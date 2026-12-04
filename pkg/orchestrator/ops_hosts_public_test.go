@@ -34,737 +34,919 @@ import (
 // has the host, the job, the step's name and whether the host changed.
 func (s *OpsPublicTestSuite) TestHostOps() {
 	tests := []struct {
-		name    string
-		build   func(*orchestrator.Orchestrator) *orchestrator.Step
-		method  string
-		step    string
-		changed bool
+		name         string
+		build        func(*orchestrator.Orchestrator) *orchestrator.Step
+		validateFunc func(req request, task orchestrator.TaskResult)
 	}{
 		{
-			name:    "HostnameGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.HostnameGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-hostname",
-			changed: false,
+			name:  "HostnameGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.HostnameGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-hostname", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "HostnameUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.HostnameUpdate("web-01", osapi.HostnameUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-hostname",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-hostname", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "StatusGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.StatusGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-status",
-			changed: false,
+			name:  "StatusGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.StatusGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-status", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "UptimeGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UptimeGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-uptime",
-			changed: false,
+			name:  "UptimeGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UptimeGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-uptime", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "DiskGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DiskGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-disk",
-			changed: false,
+			name:  "DiskGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DiskGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-disk", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "MemoryGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.MemoryGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-memory",
-			changed: false,
+			name:  "MemoryGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.MemoryGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-memory", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "LoadGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.LoadGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-load",
-			changed: false,
+			name:  "LoadGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.LoadGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-load", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "OSGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.OSGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-os",
-			changed: false,
+			name:  "OSGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.OSGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-os", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "DNSGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DNSGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-dns",
-			changed: false,
+			name:  "DNSGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DNSGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-dns", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "DNSUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.DNSUpdate("web-01", osapi.DNSUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-dns",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-dns", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "DNSDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DNSDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-dns",
-			changed: true,
+			name:  "DNSDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DNSDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-dns", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "ConnectivityPing",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ConnectivityPing("web-01", osapi.ConnectivityPingInput{})
 			},
-			method:  http.MethodPost,
-			step:    "ping-connectivity",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("ping-connectivity", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "InterfaceList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-interface",
-			changed: false,
+			name:  "InterfaceList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-interface", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "InterfaceGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-interface",
-			changed: false,
+			name:  "InterfaceGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-interface", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "InterfaceCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.InterfaceCreate("web-01", osapi.InterfaceCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-interface",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-interface", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "InterfaceUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.InterfaceUpdate("web-01", osapi.InterfaceUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-interface",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-interface", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "InterfaceDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-interface",
-			changed: true,
+			name:  "InterfaceDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-interface", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "InterfaceRouteList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceRouteList("web-01", "") },
-			method:  http.MethodGet,
-			step:    "list-interface-route",
-			changed: false,
+			name:  "InterfaceRouteList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceRouteList("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-interface-route", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "InterfaceRouteCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.InterfaceRouteCreate("web-01", osapi.InterfaceRouteCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-interface-route",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-interface-route", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "InterfaceRouteUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.InterfaceRouteUpdate("web-01", osapi.InterfaceRouteUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-interface-route",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-interface-route", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "InterfaceRouteDelete",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.InterfaceRouteDelete("web-01", osapi.InterfaceRouteDeleteInput{})
 			},
-			method:  http.MethodDelete,
-			step:    "delete-interface-route",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-interface-route", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "NodeFileGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.NodeFileGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-node-file",
-			changed: false,
+			name:  "NodeFileGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.NodeFileGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-node-file", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "NodeFileUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.NodeFileUpdate("web-01", osapi.NodeFileUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-node-file",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-node-file", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "NodeFileDelete",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.NodeFileDelete("web-01", osapi.NodeFileDeleteInput{})
 			},
-			method:  http.MethodDelete,
-			step:    "delete-node-file",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-node-file", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "DockerList",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.DockerList("web-01", osapi.DockerListParams{})
 			},
-			method:  http.MethodGet,
-			step:    "list-docker",
-			changed: false,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-docker", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "DockerGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DockerGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-docker",
-			changed: false,
+			name:  "DockerGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DockerGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-docker", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "DockerCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.DockerCreate("web-01", osapi.DockerCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-docker",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-docker", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "DockerStart",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DockerStart("web-01", "") },
-			method:  http.MethodPost,
-			step:    "start-docker",
-			changed: true,
+			name:  "DockerStart",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DockerStart("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("start-docker", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "DockerStop",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.DockerStop("web-01", osapi.DockerStopInput{})
 			},
-			method:  http.MethodPost,
-			step:    "stop-docker",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("stop-docker", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "DockerExec",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.DockerExec("web-01", osapi.DockerExecInput{})
 			},
-			method:  http.MethodPost,
-			step:    "exec-docker",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("exec-docker", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "DockerDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DockerDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-docker",
-			changed: true,
+			name:  "DockerDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DockerDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-docker", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "ImagePull",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ImagePull("web-01", osapi.ImagePullInput{})
 			},
-			method:  http.MethodPost,
-			step:    "pull-image",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("pull-image", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "ImageDelete",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ImageDelete("web-01", osapi.ImageDeleteInput{})
 			},
-			method:  http.MethodDelete,
-			step:    "delete-image",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-image", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ScheduleList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ScheduleList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-schedule",
-			changed: false,
+			name:  "ScheduleList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ScheduleList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-schedule", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "ScheduleGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ScheduleGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-schedule",
-			changed: false,
+			name:  "ScheduleGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ScheduleGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-schedule", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "ScheduleCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ScheduleCreate("web-01", osapi.ScheduleCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-schedule",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-schedule", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "ScheduleUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ScheduleUpdate("web-01", osapi.ScheduleUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-schedule",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-schedule", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ScheduleDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ScheduleDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-schedule",
-			changed: true,
+			name:  "ScheduleDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ScheduleDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-schedule", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "SysctlList",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.SysctlList("web-01", osapi.SysctlListParams{})
 			},
-			method:  http.MethodGet,
-			step:    "list-sysctl",
-			changed: false,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-sysctl", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "SysctlGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.SysctlGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-sysctl",
-			changed: false,
+			name:  "SysctlGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.SysctlGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-sysctl", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "SysctlCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.SysctlCreate("web-01", osapi.SysctlCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-sysctl",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-sysctl", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "SysctlUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.SysctlUpdate("web-01", osapi.SysctlUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-sysctl",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-sysctl", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "SysctlDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.SysctlDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-sysctl",
-			changed: true,
+			name:  "SysctlDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.SysctlDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-sysctl", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "NTPGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.NTPGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-ntp",
-			changed: false,
+			name:  "NTPGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.NTPGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-ntp", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "NTPCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.NTPCreate("web-01", osapi.NTPCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-ntp",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-ntp", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "NTPUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.NTPUpdate("web-01", osapi.NTPUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-ntp",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-ntp", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "NTPDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.NTPDelete("web-01") },
-			method:  http.MethodDelete,
-			step:    "delete-ntp",
-			changed: true,
+			name:  "NTPDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.NTPDelete("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-ntp", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "TimezoneGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.TimezoneGet("web-01") },
-			method:  http.MethodGet,
-			step:    "get-timezone",
-			changed: false,
+			name:  "TimezoneGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.TimezoneGet("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-timezone", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "TimezoneUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.TimezoneUpdate("web-01", osapi.TimezoneUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-timezone",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-timezone", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-service",
-			changed: false,
+			name:  "ServiceList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-service", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-service",
-			changed: false,
+			name:  "ServiceGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-service", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "ServiceCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ServiceCreate("web-01", osapi.ServiceCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-service",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "ServiceUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ServiceUpdate("web-01", osapi.ServiceUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-service",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-service",
-			changed: true,
+			name:  "ServiceDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceStart",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceStart("web-01", "") },
-			method:  http.MethodPost,
-			step:    "start-service",
-			changed: true,
+			name:  "ServiceStart",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceStart("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("start-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceStop",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceStop("web-01", "") },
-			method:  http.MethodPost,
-			step:    "stop-service",
-			changed: true,
+			name:  "ServiceStop",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceStop("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("stop-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceRestart",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceRestart("web-01", "") },
-			method:  http.MethodPost,
-			step:    "restart-service",
-			changed: true,
+			name:  "ServiceRestart",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceRestart("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("restart-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceEnable",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceEnable("web-01", "") },
-			method:  http.MethodPost,
-			step:    "enable-service",
-			changed: true,
+			name:  "ServiceEnable",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceEnable("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("enable-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ServiceDisable",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceDisable("web-01", "") },
-			method:  http.MethodPost,
-			step:    "disable-service",
-			changed: true,
+			name:  "ServiceDisable",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceDisable("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("disable-service", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "PackageList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-package",
-			changed: false,
+			name:  "PackageList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-package", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "PackageGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-package",
-			changed: false,
+			name:  "PackageGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-package", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "PackageCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.PackageCreate("web-01", osapi.PackageCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-package",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-package", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "PackageDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-package",
-			changed: true,
+			name:  "PackageDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-package", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "PackageUpdatesList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageUpdatesList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-package-updates",
-			changed: false,
+			name:  "PackageUpdatesList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageUpdatesList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-package-updates", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "PackageUpdatesUpdate",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageUpdatesUpdate("web-01") },
-			method:  http.MethodPut,
-			step:    "update-package-updates",
-			changed: true,
+			name:  "PackageUpdatesUpdate",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageUpdatesUpdate("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-package-updates", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "UserList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-user",
-			changed: false,
+			name:  "UserList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-user", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "UserGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-user",
-			changed: false,
+			name:  "UserGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-user", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "UserCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.UserCreate("web-01", osapi.UserCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-user",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-user", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "UserUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.UserUpdate("web-01", osapi.UserUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-user",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-user", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "UserDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-user",
-			changed: true,
+			name:  "UserDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-user", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "UserPasswordUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.UserPasswordUpdate("web-01", osapi.UserPasswordUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-user-password",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-user-password", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "UserSSHKeyList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserSSHKeyList("web-01", "") },
-			method:  http.MethodGet,
-			step:    "list-user-ssh-key",
-			changed: false,
+			name:  "UserSSHKeyList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserSSHKeyList("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-user-ssh-key", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "UserSSHKeyCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.UserSSHKeyCreate("web-01", osapi.UserSSHKeyCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-user-ssh-key",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-user-ssh-key", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "UserSSHKeyDelete",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.UserSSHKeyDelete("web-01", osapi.UserSSHKeyDeleteInput{})
 			},
-			method:  http.MethodDelete,
-			step:    "delete-user-ssh-key",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-user-ssh-key", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "GroupList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.GroupList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-group",
-			changed: false,
+			name:  "GroupList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.GroupList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-group", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "GroupGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.GroupGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-group",
-			changed: false,
+			name:  "GroupGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.GroupGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-group", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "GroupCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.GroupCreate("web-01", osapi.GroupCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-group",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-group", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "GroupUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.GroupUpdate("web-01", osapi.GroupUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-group",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-group", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "GroupDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.GroupDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-group",
-			changed: true,
+			name:  "GroupDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.GroupDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-group", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "CertificateList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.CertificateList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-certificate",
-			changed: false,
+			name:  "CertificateList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.CertificateList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-certificate", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "CertificateGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.CertificateGet("web-01", "") },
-			method:  http.MethodGet,
-			step:    "get-certificate",
-			changed: false,
+			name:  "CertificateGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.CertificateGet("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-certificate", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "CertificateCreate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.CertificateCreate("web-01", osapi.CertificateCreateInput{})
 			},
-			method:  http.MethodPost,
-			step:    "create-certificate",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("create-certificate", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "CertificateUpdate",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.CertificateUpdate("web-01", osapi.CertificateUpdateInput{})
 			},
-			method:  http.MethodPut,
-			step:    "update-certificate",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPut, req.method)
+				s.Equal("update-certificate", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "CertificateDelete",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.CertificateDelete("web-01", "") },
-			method:  http.MethodDelete,
-			step:    "delete-certificate",
-			changed: true,
+			name:  "CertificateDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.CertificateDelete("web-01", "") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodDelete, req.method)
+				s.Equal("delete-certificate", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
-			name:    "ProcessList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ProcessList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-process",
-			changed: false,
+			name:  "ProcessList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ProcessList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-process", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "ProcessGet",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ProcessGet("web-01", 0) },
-			method:  http.MethodGet,
-			step:    "get-process",
-			changed: false,
+			name:  "ProcessGet",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ProcessGet("web-01", 0) },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("get-process", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "ProcessSignal",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ProcessSignal("web-01", osapi.ProcessSignalInput{})
 			},
-			method:  http.MethodPost,
-			step:    "signal-process",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("signal-process", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "PowerReboot",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.PowerReboot("web-01", osapi.PowerRebootInput{})
 			},
-			method:  http.MethodPost,
-			step:    "reboot-power",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("reboot-power", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "PowerShutdown",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.PowerShutdown("web-01", osapi.PowerShutdownInput{})
 			},
-			method:  http.MethodPost,
-			step:    "shutdown-power",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("shutdown-power", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "LogList",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.LogList("web-01", osapi.LogListParams{})
 			},
-			method:  http.MethodGet,
-			step:    "list-log",
-			changed: false,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-log", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
-			name:    "LogSourceList",
-			build:   func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.LogSourceList("web-01") },
-			method:  http.MethodGet,
-			step:    "list-log-source",
-			changed: false,
+			name:  "LogSourceList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.LogSourceList("web-01") },
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodGet, req.method)
+				s.Equal("list-log-source", task.Name)
+				s.False(task.Changed)
+			},
 		},
 		{
 			name: "CommandExec",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.CommandExec("web-01", osapi.CommandExecInput{Command: "/usr/bin/uptime"})
 			},
-			method:  http.MethodPost,
-			step:    "run-uptime",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("run-uptime", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "CommandShell",
@@ -774,18 +956,22 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 					osapi.CommandShellInput{Command: "/bin/echo hi | wc"},
 				)
 			},
-			method:  http.MethodPost,
-			step:    "shell-echo",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("shell-echo", task.Name)
+				s.True(task.Changed)
+			},
 		},
 		{
 			name: "CommandShell with no words",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.CommandShell("web-01", osapi.CommandShellInput{})
 			},
-			method:  http.MethodPost,
-			step:    "shell-shell",
-			changed: true,
+			validateFunc: func(req request, task orchestrator.TaskResult) {
+				s.Equal(http.MethodPost, req.method)
+				s.Equal("shell-shell", task.Name)
+				s.True(task.Changed)
+			},
 		},
 	}
 
@@ -796,22 +982,18 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			report, err := s.run(server, tc.build)
 			s.Require().NoError(err)
 			s.Require().Len(*got, 1)
-			s.Equal(tc.method, (*got)[0].method)
-			s.True(
-				strings.HasPrefix((*got)[0].path, "/api/node/web-01/"),
-				"path %s", (*got)[0].path,
-			)
+			s.True(strings.HasPrefix((*got)[0].path, "/api/node/web-01/"))
 
 			s.Require().Len(report.Tasks, 1)
 			task := report.Tasks[0]
-			s.Equal(tc.step, task.Name)
 			s.Equal("job-1", task.JobID)
-			s.Equal(tc.changed, task.Changed)
 			s.Require().Len(task.HostResults, 1)
 			s.Equal("web-01", task.HostResults[0].Hostname)
 			s.Equal("ok", task.HostResults[0].Status)
-			s.Equal(tc.changed, task.HostResults[0].Changed)
+			s.Equal(task.Changed, task.HostResults[0].Changed)
 			s.Equal("web-01", task.HostResults[0].Data["hostname"])
+
+			tc.validateFunc((*got)[0], task)
 		})
 	}
 }
@@ -820,19 +1002,21 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 // not a success.
 func (s *OpsPublicTestSuite) TestHostOpRefusals() {
 	tests := []struct {
-		name      string
-		status    int
-		body      string
-		build     func(*orchestrator.Orchestrator) *orchestrator.Step
-		errSubstr string
-		hostError string
+		name         string
+		status       int
+		body         string
+		build        func(*orchestrator.Orchestrator) *orchestrator.Step
+		validateFunc func(report *orchestrator.Report, err error)
 	}{
 		{
-			name:      "The controller refuses the call",
-			status:    http.StatusUnauthorized,
-			body:      `{"error":"unauthorized"}`,
-			build:     func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.HostnameGet("web-01") },
-			errSubstr: "get-hostname",
+			name:   "The controller refuses the call",
+			status: http.StatusUnauthorized,
+			body:   `{"error":"unauthorized"}`,
+			build:  func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.HostnameGet("web-01") },
+			validateFunc: func(_ *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "get-hostname")
+			},
 		},
 		{
 			name:   "A host fails",
@@ -841,8 +1025,13 @@ func (s *OpsPublicTestSuite) TestHostOpRefusals() {
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.ServiceStart("web-01", "nginx")
 			},
-			errSubstr: "no such unit",
-			hostError: "no such unit",
+			validateFunc: func(report *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "no such unit")
+				s.Require().Len(report.Tasks, 1)
+				s.Require().Len(report.Tasks[0].HostResults, 1)
+				s.Equal("no such unit", report.Tasks[0].HostResults[0].Error)
+			},
 		},
 		{
 			name:   "A command exits non-zero",
@@ -851,8 +1040,13 @@ func (s *OpsPublicTestSuite) TestHostOpRefusals() {
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.CommandExec("web-01", osapi.CommandExecInput{Command: "false"})
 			},
-			errSubstr: "exit code 3",
-			hostError: "exit code 3",
+			validateFunc: func(report *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "exit code 3")
+				s.Require().Len(report.Tasks, 1)
+				s.Require().Len(report.Tasks[0].HostResults, 1)
+				s.Equal("exit code 3", report.Tasks[0].HostResults[0].Error)
+			},
 		},
 		{
 			name:   "A command's error takes precedence over its exit code",
@@ -861,8 +1055,13 @@ func (s *OpsPublicTestSuite) TestHostOpRefusals() {
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
 				return o.CommandShell("web-01", osapi.CommandShellInput{Command: "sleep 9"})
 			},
-			errSubstr: "timed out",
-			hostError: "timed out",
+			validateFunc: func(report *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "timed out")
+				s.Require().Len(report.Tasks, 1)
+				s.Require().Len(report.Tasks[0].HostResults, 1)
+				s.Equal("timed out", report.Tasks[0].HostResults[0].Error)
+			},
 		},
 	}
 
@@ -871,14 +1070,7 @@ func (s *OpsPublicTestSuite) TestHostOpRefusals() {
 			server, _ := s.serve(tc.status, tc.body)
 
 			report, err := s.run(server, tc.build)
-			s.Require().Error(err)
-			s.Contains(err.Error(), tc.errSubstr)
-
-			if tc.hostError != "" {
-				s.Require().Len(report.Tasks, 1)
-				s.Require().Len(report.Tasks[0].HostResults, 1)
-				s.Equal(tc.hostError, report.Tasks[0].HostResults[0].Error)
-			}
+			tc.validateFunc(report, err)
 		})
 	}
 }

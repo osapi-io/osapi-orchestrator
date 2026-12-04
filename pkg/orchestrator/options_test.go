@@ -35,58 +35,71 @@ type OptionsTestSuite struct {
 
 func (s *OptionsTestSuite) TestToSDKStrategy() {
 	tests := []struct {
-		name     string
-		input    ErrorStrategy
-		expected engine.ErrorStrategy
+		name         string
+		input        ErrorStrategy
+		validateFunc func(got engine.ErrorStrategy)
 	}{
 		{
-			name:     "StopAll maps to SDK StopAll",
-			input:    StopAll,
-			expected: engine.StopAll,
+			name:  "StopAll maps to SDK StopAll",
+			input: StopAll,
+			validateFunc: func(got engine.ErrorStrategy) {
+				s.Equal(engine.StopAll, got)
+			},
 		},
 		{
-			name:     "Continue maps to SDK Continue",
-			input:    Continue,
-			expected: engine.Continue,
+			name:  "Continue maps to SDK Continue",
+			input: Continue,
+			validateFunc: func(got engine.ErrorStrategy) {
+				s.Equal(engine.Continue, got)
+			},
 		},
 		{
-			name:     "Unknown defaults to SDK StopAll",
-			input:    ErrorStrategy(99),
-			expected: engine.StopAll,
+			name:  "Unknown defaults to SDK StopAll",
+			input: ErrorStrategy(99),
+			validateFunc: func(got engine.ErrorStrategy) {
+				s.Equal(engine.StopAll, got)
+			},
 		},
 	}
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			got := toSDKStrategy(tc.input)
-			s.Equal(tc.expected, got)
+			tc.validateFunc(toSDKStrategy(tc.input))
 		})
 	}
 }
 
 func (s *OptionsTestSuite) TestEnginePolicy() {
 	tests := []struct {
-		name        string
-		opts        []RetryOption
-		wantInitial time.Duration
-		wantMax     time.Duration
+		name         string
+		opts         []RetryOption
+		validateFunc func(count int, initial, maxInterval time.Duration)
 	}{
 		{
-			name:        "a Retry with no backoff waits 1s, up to 30s",
-			wantInitial: time.Second,
-			wantMax:     30 * time.Second,
+			name: "a Retry with no backoff waits 1s, up to 30s",
+			validateFunc: func(count int, initial, maxInterval time.Duration) {
+				s.Equal(3, count)
+				s.Equal(time.Second, initial)
+				s.Equal(30*time.Second, maxInterval)
+			},
 		},
 		{
-			name:        "a backoff of 0 uses the default initial interval",
-			opts:        []RetryOption{WithBackoff(0, 0)},
-			wantInitial: time.Second,
-			wantMax:     0,
+			name: "a backoff of 0 uses the default initial interval",
+			opts: []RetryOption{WithBackoff(0, 0)},
+			validateFunc: func(count int, initial, maxInterval time.Duration) {
+				s.Equal(3, count)
+				s.Equal(time.Second, initial)
+				s.Equal(time.Duration(0), maxInterval)
+			},
 		},
 		{
-			name:        "WithBackoff sets both intervals",
-			opts:        []RetryOption{WithBackoff(2*time.Second, time.Minute)},
-			wantInitial: 2 * time.Second,
-			wantMax:     time.Minute,
+			name: "WithBackoff sets both intervals",
+			opts: []RetryOption{WithBackoff(2*time.Second, time.Minute)},
+			validateFunc: func(count int, initial, maxInterval time.Duration) {
+				s.Equal(3, count)
+				s.Equal(2*time.Second, initial)
+				s.Equal(time.Minute, maxInterval)
+			},
 		},
 	}
 
@@ -98,34 +111,35 @@ func (s *OptionsTestSuite) TestEnginePolicy() {
 			policy := enginePolicy(3, tc.opts)
 			initial, maxInterval := policy.Intervals()
 
-			s.Equal(3, policy.Count())
-			s.Equal(tc.wantInitial, initial)
-			s.Equal(tc.wantMax, maxInterval)
+			tc.validateFunc(policy.Count(), initial, maxInterval)
 		})
 	}
 }
 
 func (s *OptionsTestSuite) TestWithBackoff() {
 	tests := []struct {
-		name                    string
-		initial                 time.Duration
-		maxInterval             time.Duration
-		expectedInitialInterval time.Duration
-		expectedMaxInterval     time.Duration
+		name         string
+		initial      time.Duration
+		maxInterval  time.Duration
+		validateFunc func(cfg *retryConfig)
 	}{
 		{
-			name:                    "Sets custom intervals",
-			initial:                 2 * time.Second,
-			maxInterval:             30 * time.Second,
-			expectedInitialInterval: 2 * time.Second,
-			expectedMaxInterval:     30 * time.Second,
+			name:        "Sets custom intervals",
+			initial:     2 * time.Second,
+			maxInterval: 30 * time.Second,
+			validateFunc: func(cfg *retryConfig) {
+				s.Equal(2*time.Second, cfg.initialInterval)
+				s.Equal(30*time.Second, cfg.maxInterval)
+			},
 		},
 		{
-			name:                    "Sets short intervals",
-			initial:                 100 * time.Millisecond,
-			maxInterval:             5 * time.Second,
-			expectedInitialInterval: 100 * time.Millisecond,
-			expectedMaxInterval:     5 * time.Second,
+			name:        "Sets short intervals",
+			initial:     100 * time.Millisecond,
+			maxInterval: 5 * time.Second,
+			validateFunc: func(cfg *retryConfig) {
+				s.Equal(100*time.Millisecond, cfg.initialInterval)
+				s.Equal(5*time.Second, cfg.maxInterval)
+			},
 		},
 	}
 
@@ -134,8 +148,7 @@ func (s *OptionsTestSuite) TestWithBackoff() {
 			cfg := &retryConfig{}
 			WithBackoff(tc.initial, tc.maxInterval)(cfg)
 
-			s.Equal(tc.expectedInitialInterval, cfg.initialInterval)
-			s.Equal(tc.expectedMaxInterval, cfg.maxInterval)
+			tc.validateFunc(cfg)
 		})
 	}
 }

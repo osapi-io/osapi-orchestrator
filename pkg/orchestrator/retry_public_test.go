@@ -46,14 +46,14 @@ func TestRetryPublicTestSuite(t *testing.T) {
 
 func (s *RetryPublicTestSuite) TestRetry() {
 	tests := []struct {
-		name         string
-		status       int
-		build        func(o *orchestrator.Orchestrator)
-		expectedRuns int32
+		name   string
+		status int
+		build  func(o *orchestrator.Orchestrator)
 		// defaults, when set, are the backoff defaults for the row.
 		defaults [2]time.Duration
-		// minGaps are the least waits between the calls.
-		minGaps []time.Duration
+		// validateFunc gets the error of Run and the time of each call
+		// to the server.
+		validateFunc func(err error, times []time.Time)
 	}{
 		{
 			name:   "a command that fails with a 503 does not run again",
@@ -61,7 +61,10 @@ func (s *RetryPublicTestSuite) TestRetry() {
 			build: func(o *orchestrator.Orchestrator) {
 				o.CommandExec("_any", osapi.CommandExecInput{Command: "uptime"}).Retry(2)
 			},
-			expectedRuns: 1,
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Len(times, 1)
+			},
 		},
 		{
 			name:   "a command that allows it runs again",
@@ -71,7 +74,10 @@ func (s *RetryPublicTestSuite) TestRetry() {
 					Retry(2).
 					RetryUnsafe()
 			},
-			expectedRuns: 3,
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Len(times, 3)
+			},
 		},
 		{
 			name:   "a reboot that fails does not run again",
@@ -79,7 +85,10 @@ func (s *RetryPublicTestSuite) TestRetry() {
 			build: func(o *orchestrator.Orchestrator) {
 				o.PowerReboot("_any", osapi.PowerRebootInput{}).Retry(2)
 			},
-			expectedRuns: 1,
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Len(times, 1)
+			},
 		},
 		{
 			name:   "a read that fails with a 503 runs again",
@@ -87,7 +96,10 @@ func (s *RetryPublicTestSuite) TestRetry() {
 			build: func(o *orchestrator.Orchestrator) {
 				o.HostnameGet("_any").Retry(2)
 			},
-			expectedRuns: 3,
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Len(times, 3)
+			},
 		},
 		{
 			name:   "a read that fails with a 400 does not run again",
@@ -95,16 +107,23 @@ func (s *RetryPublicTestSuite) TestRetry() {
 			build: func(o *orchestrator.Orchestrator) {
 				o.HostnameGet("_any").Retry(2)
 			},
-			expectedRuns: 1,
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Len(times, 1)
+			},
 		},
 		{
-			name:         "Retry waits between attempts with no backoff set",
-			status:       http.StatusTooManyRequests,
-			build:        func(o *orchestrator.Orchestrator) { o.HostnameGet("_any").Retry(2) },
-			expectedRuns: 3,
-			defaults:     [2]time.Duration{40 * time.Millisecond, time.Second},
-			// The jitter keeps at least half of each delay: 20ms, then 40ms.
-			minGaps: []time.Duration{20 * time.Millisecond, 40 * time.Millisecond},
+			name:     "Retry waits between attempts with no backoff set",
+			status:   http.StatusTooManyRequests,
+			build:    func(o *orchestrator.Orchestrator) { o.HostnameGet("_any").Retry(2) },
+			defaults: [2]time.Duration{40 * time.Millisecond, time.Second},
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Require().Len(times, 3)
+				// The jitter keeps at least half of each delay: 20ms, then 40ms.
+				s.GreaterOrEqual(times[1].Sub(times[0]), 20*time.Millisecond)
+				s.GreaterOrEqual(times[2].Sub(times[1]), 40*time.Millisecond)
+			},
 		},
 	}
 
@@ -116,7 +135,6 @@ func (s *RetryPublicTestSuite) TestRetry() {
 			}
 
 			var (
-				calls atomic.Int32
 				mu    sync.Mutex
 				times []time.Time
 			)
@@ -124,7 +142,6 @@ func (s *RetryPublicTestSuite) TestRetry() {
 				w http.ResponseWriter,
 				_ *http.Request,
 			) {
-				calls.Add(1)
 				mu.Lock()
 				times = append(times, time.Now())
 				mu.Unlock()
@@ -139,32 +156,45 @@ func (s *RetryPublicTestSuite) TestRetry() {
 
 			_, err := o.Run(context.Background())
 
-			s.Error(err)
-			s.Equal(tt.expectedRuns, calls.Load())
-
 			mu.Lock()
 			defer mu.Unlock()
-			for i, gap := range tt.minGaps {
-				s.GreaterOrEqual(times[i+1].Sub(times[i]), gap)
-			}
+			tt.validateFunc(err, times)
 		})
 	}
 }
 
 func (s *RetryPublicTestSuite) TestRetryable() {
 	tests := []struct {
-		name string
-		err  error
-		want bool
+		name         string
+		err          error
+		validateFunc func(got bool)
 	}{
-		{name: "an error with no type", err: errors.New("reset"), want: true},
-		{name: "a permanent error", err: orchestrator.Permanent(errors.New("bad")), want: false},
-		{name: "a cancelled context", err: context.Canceled, want: false},
+		{
+			name: "an error with no type can be retried",
+			err:  errors.New("reset"),
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "a permanent error cannot be retried",
+			err:  orchestrator.Permanent(errors.New("bad")),
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "a cancelled context cannot be retried",
+			err:  context.Canceled,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			s.Equal(tt.want, orchestrator.Retryable(tt.err))
+			tt.validateFunc(orchestrator.Retryable(tt.err))
 		})
 	}
 }

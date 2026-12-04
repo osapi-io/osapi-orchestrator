@@ -40,34 +40,44 @@ type OrchestratorTestSuite struct {
 
 func (s *OrchestratorTestSuite) TestNextOpName() {
 	tests := []struct {
-		name     string
-		prefix   string
-		expected string
+		name         string
+		prefix       string
+		validateFunc func(got string)
 	}{
 		{
-			name:     "First use returns prefix as-is",
-			prefix:   "get-hostname",
-			expected: "get-hostname",
+			name:   "First use returns prefix as-is",
+			prefix: "get-hostname",
+			validateFunc: func(got string) {
+				s.Equal("get-hostname", got)
+			},
 		},
 		{
-			name:     "Different prefix returns as-is",
-			prefix:   "get-disk",
-			expected: "get-disk",
+			name:   "Different prefix returns as-is",
+			prefix: "get-disk",
+			validateFunc: func(got string) {
+				s.Equal("get-disk", got)
+			},
 		},
 		{
-			name:     "Duplicate prefix gets counter suffix",
-			prefix:   "get-hostname",
-			expected: "get-hostname-2",
+			name:   "Duplicate prefix gets counter suffix",
+			prefix: "get-hostname",
+			validateFunc: func(got string) {
+				s.Equal("get-hostname-2", got)
+			},
 		},
 		{
-			name:     "Command prefix includes command name",
-			prefix:   "run-uptime",
-			expected: "run-uptime",
+			name:   "Command prefix includes command name",
+			prefix: "run-uptime",
+			validateFunc: func(got string) {
+				s.Equal("run-uptime", got)
+			},
 		},
 		{
-			name:     "Duplicate command prefix gets counter suffix",
-			prefix:   "run-uptime",
-			expected: "run-uptime-2",
+			name:   "Duplicate command prefix gets counter suffix",
+			prefix: "run-uptime",
+			validateFunc: func(got string) {
+				s.Equal("run-uptime-2", got)
+			},
 		},
 	}
 
@@ -75,19 +85,17 @@ func (s *OrchestratorTestSuite) TestNextOpName() {
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			got := o.nextOpName(tc.prefix)
-			s.Equal(tc.expected, got)
+			tc.validateFunc(o.nextOpName(tc.prefix))
 		})
 	}
 }
 
 func (s *OrchestratorTestSuite) TestRun() {
 	tests := []struct {
-		name      string
-		handler   http.HandlerFunc
-		build     func(*Orchestrator)
-		expectErr bool
-		errSubstr string
+		name         string
+		handler      http.HandlerFunc
+		build        func(*Orchestrator)
+		validateFunc func(report *Report, err error)
 	}{
 		{
 			name: "Succeeds with healthy server",
@@ -99,6 +107,11 @@ func (s *OrchestratorTestSuite) TestRun() {
 				w.WriteHeader(http.StatusOK)
 				_, _ = w.Write([]byte(`{"status":"ok"}`))
 			}),
+			validateFunc: func(report *Report, err error) {
+				s.Require().NoError(err)
+				s.NotNil(report)
+				s.Len(report.Tasks, 1)
+			},
 		},
 		{
 			name: "Fails with unhealthy server",
@@ -110,7 +123,15 @@ func (s *OrchestratorTestSuite) TestRun() {
 				w.WriteHeader(http.StatusServiceUnavailable)
 				_, _ = w.Write([]byte(`{"status":"unhealthy"}`))
 			}),
-			expectErr: true,
+			validateFunc: func(report *Report, err error) {
+				// Run returns the report with the error, so the caller
+				// sees the step that failed.
+				s.Require().Error(err)
+				s.Contains(err.Error(), `step "health-check"`)
+				s.Require().NotNil(report)
+				s.Require().Len(report.Tasks, 1)
+				s.Equal(engine.StatusFailed, report.Tasks[0].Status)
+			},
 		},
 		{
 			name:    "a plan with a cycle is refused before it runs",
@@ -120,7 +141,10 @@ func (s *OrchestratorTestSuite) TestRun() {
 				b := orch.HealthCheck().Named("b").After(a)
 				a.After(b)
 			},
-			errSubstr: "plan validation",
+			validateFunc: func(report *Report, err error) {
+				s.Require().ErrorContains(err, "plan validation")
+				s.Nil(report)
+			},
 		},
 	}
 
@@ -136,30 +160,7 @@ func (s *OrchestratorTestSuite) TestRun() {
 				orch.HealthCheck()
 			}
 
-			report, err := orch.Run(context.Background())
-
-			if tc.errSubstr != "" {
-				s.Require().ErrorContains(err, tc.errSubstr)
-				s.Nil(report)
-
-				return
-			}
-
-			if tc.expectErr {
-				// Run returns the report with the error, so the caller
-				// sees the step that failed.
-				s.Require().Error(err)
-				s.Contains(err.Error(), `step "health-check"`)
-				s.Require().NotNil(report)
-				s.Require().Len(report.Tasks, 1)
-				s.Equal(engine.StatusFailed, report.Tasks[0].Status)
-
-				return
-			}
-
-			s.Require().NoError(err)
-			s.NotNil(report)
-			s.Len(report.Tasks, 1)
+			tc.validateFunc(orch.Run(context.Background()))
 		})
 	}
 }
@@ -168,18 +169,21 @@ func (s *OrchestratorTestSuite) TestRendererHooks() {
 	retryErr := errors.New("transient error")
 
 	tests := []struct {
-		name       string
-		expectFunc func(m *Mockrenderer)
-		setupFunc  func(hooks engine.Hooks)
+		name string
+		// callHooks fires the hooks under test.
+		callHooks func(hooks engine.Hooks)
+		// validateFunc sets the calls the renderer must get. gomock
+		// checks them when the row ends.
+		validateFunc func(m *Mockrenderer)
 	}{
 		{
 			name: "BeforePlan calls PlanStart",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().PlanStart(gomock.Cond(func(x engine.PlanSummary) bool {
 					return x.TotalTasks == 3 && len(x.Steps) == 2
 				}))
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.BeforePlan(engine.PlanSummary{
 					TotalTasks: 3,
 					Steps: []engine.StepSummary{
@@ -191,13 +195,13 @@ func (s *OrchestratorTestSuite) TestRendererHooks() {
 		},
 		{
 			name: "AfterPlan calls PlanDone",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().PlanDone(gomock.Cond(func(r *Report) bool {
 					return r != nil && len(r.Tasks) == 1 &&
 						r.Duration == 5*time.Second
 				}))
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.AfterPlan(&engine.Report{
 					Tasks:    []engine.TaskResult{{Name: "a", Status: engine.StatusChanged}},
 					Duration: 5 * time.Second,
@@ -206,19 +210,19 @@ func (s *OrchestratorTestSuite) TestRendererHooks() {
 		},
 		{
 			name: "BeforeLevel sequential single task",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().LevelStart(0, []string{"task-1"}, false)
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.BeforeLevel(0, []*engine.Task{engine.NewTaskFunc("task-1", nil)}, false)
 			},
 		},
 		{
 			name: "BeforeLevel parallel multiple tasks",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().LevelStart(0, []string{"task-1", "task-2"}, true)
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.BeforeLevel(0, []*engine.Task{
 					engine.NewTaskFunc("task-1", nil),
 					engine.NewTaskFunc("task-2", nil),
@@ -227,22 +231,22 @@ func (s *OrchestratorTestSuite) TestRendererHooks() {
 		},
 		{
 			name: "AfterLevel no results sequential",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().LevelStart(1, []string{"t"}, false)
 				m.EXPECT().LevelDone(1, 0, 0, false)
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.BeforeLevel(1, []*engine.Task{engine.NewTaskFunc("t", nil)}, false)
 				hooks.AfterLevel(1, nil)
 			},
 		},
 		{
 			name: "AfterLevel with changed results parallel",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().LevelStart(1, []string{"t"}, true)
 				m.EXPECT().LevelDone(1, 1, 2, true)
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.BeforeLevel(1, []*engine.Task{engine.NewTaskFunc("t", nil)}, true)
 				hooks.AfterLevel(1, []engine.TaskResult{
 					{Name: "a", Status: engine.StatusChanged, Changed: true},
@@ -252,21 +256,21 @@ func (s *OrchestratorTestSuite) TestRendererHooks() {
 		},
 		{
 			name: "BeforeTask calls TaskStart with name",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().TaskStart("fn-task", "")
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.BeforeTask(engine.NewTaskFunc("fn-task", nil))
 			},
 		},
 		{
 			name: "AfterTask calls TaskDone",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().TaskDone(gomock.Cond(func(r engine.TaskResult) bool {
 					return r.Name == "task-1" && r.Status == engine.StatusChanged
 				}))
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.AfterTask(nil, engine.TaskResult{
 					Name:     "task-1",
 					Status:   engine.StatusChanged,
@@ -277,19 +281,19 @@ func (s *OrchestratorTestSuite) TestRendererHooks() {
 		},
 		{
 			name: "OnRetry calls TaskRetry",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().TaskRetry("retry-task", 2, retryErr)
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.OnRetry(engine.NewTaskFunc("retry-task", nil), 2, retryErr)
 			},
 		},
 		{
 			name: "OnSkip calls TaskSkip",
-			expectFunc: func(m *Mockrenderer) {
+			validateFunc: func(m *Mockrenderer) {
 				m.EXPECT().TaskSkip("skip-task", "dependency failed")
 			},
-			setupFunc: func(hooks engine.Hooks) {
+			callHooks: func(hooks engine.Hooks) {
 				hooks.OnSkip(engine.NewTaskFunc("skip-task", nil), "dependency failed")
 			},
 		},
@@ -299,8 +303,9 @@ func (s *OrchestratorTestSuite) TestRendererHooks() {
 		s.Run(tc.name, func() {
 			m := NewMockrenderer(gomock.NewController(s.T()))
 
-			tc.expectFunc(m)
-			tc.setupFunc(rendererHooks(m))
+			// The expected calls are set before the hooks fire.
+			tc.validateFunc(m)
+			tc.callHooks(rendererHooks(m))
 		})
 	}
 }
