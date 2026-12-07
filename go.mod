@@ -10,7 +10,7 @@ tool (
 )
 
 require (
-	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/osapi-io/osapi v0.3.0
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/mock v0.6.0
