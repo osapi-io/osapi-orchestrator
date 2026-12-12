@@ -60,7 +60,8 @@ func (s *OpsPublicTestSuite) serve(
 		w http.ResponseWriter,
 		r *http.Request,
 	) {
-		b, _ := io.ReadAll(r.Body)
+		b, err := io.ReadAll(r.Body)
+		s.NoError(err)
 		got = append(got, request{method: r.Method, path: r.URL.Path, body: string(b)})
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
@@ -131,7 +132,8 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 				s.Require().Len(report.Tasks, 1)
 				s.Equal("upload-file", report.Tasks[0].Name)
 				s.True(report.Tasks[0].Changed)
-				raw, _ := json.Marshal(report.Tasks[0].Data)
+				raw, err := json.Marshal(report.Tasks[0].Data)
+				s.Require().NoError(err)
 				s.Contains(string(raw), "app.conf")
 			},
 		},
@@ -161,7 +163,8 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 				s.Require().Len(report.Tasks, 1)
 				s.Equal("check-file", report.Tasks[0].Name)
 				s.True(report.Tasks[0].Changed)
-				raw, _ := json.Marshal(report.Tasks[0].Data)
+				raw, err := json.Marshal(report.Tasks[0].Data)
+				s.Require().NoError(err)
 				s.Contains(string(raw), "app.conf")
 			},
 		},
@@ -213,7 +216,8 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 				s.Require().Len(report.Tasks, 1)
 				s.Equal("get-agent", report.Tasks[0].Name)
 				s.False(report.Tasks[0].Changed)
-				raw, _ := json.Marshal(report.Tasks[0].Data)
+				raw, err := json.Marshal(report.Tasks[0].Data)
+				s.Require().NoError(err)
 				s.Contains(string(raw), "web-01")
 			},
 		},

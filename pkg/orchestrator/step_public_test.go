@@ -272,8 +272,9 @@ func (s *StepPublicTestSuite) TestOnlyIfFailed() {
 				return plan.TaskFunc("cleanup", record(&ran)).After(middle).OnlyIfFailed()
 			},
 			validateFunc: func(_ *orchestrator.Step) {
-				report, _ := plan.Run(context.Background())
+				report, err := plan.Run(context.Background())
 
+				s.EqualError(err, `step "fails": boom`)
 				s.False(ran)
 				s.Require().NotNil(report)
 				got := map[string]string{}

@@ -130,7 +130,7 @@ func (r *runner) callBeforePlan(
 // observes the run, so a panic in it must not stop the plan or the
 // process.
 func recoverHook() {
-	_ = recover()
+	_ = recover() //nolint:errcheck // a hook only observes; its panic is dropped
 }
 
 // buildPlanSummary creates a PlanSummary from tasks and levels.
@@ -403,7 +403,7 @@ func (r *runner) safeAfterTask(
 	t *Task,
 	tr TaskResult,
 ) {
-	defer func() { _ = recover() }()
+	defer func() { _ = recover() }() //nolint:errcheck // the task already failed
 
 	r.callAfterTask(t, tr)
 }
