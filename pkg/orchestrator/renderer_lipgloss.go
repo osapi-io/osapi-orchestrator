@@ -278,7 +278,7 @@ func (r *lipglossRenderer) printHostResults(
 		status := r.green.Render("ok")
 
 		switch hr.Status {
-		case "skipped":
+		case HostStatusSkipped:
 			msg := "skipped"
 			if hr.Error != "" {
 				msg = "skipped: " + hr.Error

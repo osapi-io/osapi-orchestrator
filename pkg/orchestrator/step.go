@@ -179,7 +179,7 @@ func (s *Step) OnlyIfAnyHostSkipped() *Step {
 			}
 
 			for _, hr := range r.HostResults {
-				if hr.Status == "skipped" {
+				if hr.Status == HostStatusSkipped {
 					return true
 				}
 			}
