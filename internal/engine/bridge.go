@@ -131,16 +131,17 @@ func CollectionResult[T any](
 }
 
 // HostFailed reports whether a host failed: its status is failed or
-// timeout, or it has an error and was not skipped. A host that timed out
-// did not answer, so nobody knows whether the operation ran there; it is
-// a failure. A skipped host is not a failure.
+// timeout, or it has an error and was not skipped or not_found. A host that
+// timed out did not answer, so nobody knows whether the operation ran there;
+// it is a failure. A skipped host is not a failure, and neither is a
+// not_found host: a read that found no item there.
 func HostFailed(
 	hr HostResult,
 ) bool {
 	switch hr.Status {
 	case "failed", "timeout":
 		return true
-	case "skipped":
+	case "skipped", "not_found":
 		return false
 	}
 

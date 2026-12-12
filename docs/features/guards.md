@@ -99,17 +99,23 @@ of the dependencies:
 | `OnlyIfAnyHostChanged`  | Any host in any dependency has `Changed == true`                  |
 | `OnlyIfAllHostsChanged` | Every host in every dependency has `Changed == true`              |
 
-### Skipped vs failed
+### Skipped, not found and failed
 
 - **Skipped** (`Status == "skipped"`) means that the host does not support the
   operation (for example, `ErrUnsupported` on Darwin). This is NOT an error. It
   shows that the host cannot do the operation.
+- **Not found** (`Status == "not_found"`) means that a read found no item on the
+  host, for example a service that the host does not have. A read step of one
+  host gets it from a 404 with the reason `not_found` too. This is NOT an error.
+  Only a read, a get or a list, gives it: a write or an action on an item that
+  is not there fails.
 - **Failed** (`Status == "failed"`) means that the agent tried the operation and
   got an error. This IS an error.
 - The two failure guards count a host as failed if its `Status` is `failed`.
   They also count a host as failed if its `Error` is not empty and its `Status`
-  is not `skipped`.
-- Thus a skipped host never triggers a failure guard, even if it has an `Error`.
+  is not `skipped` or `not_found`.
+- Thus a skipped or not found host never triggers a failure guard, even if it
+  has an `Error`.
 
 Special cases:
 

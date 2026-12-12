@@ -501,6 +501,34 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 			},
 		},
 		{
+			name: "Host with status not_found and error renders with not found prefix",
+			result: engine.TaskResult{
+				Name:   "get-service",
+				Status: engine.StatusUnchanged,
+				HostResults: []engine.HostResult{
+					{Hostname: "web-01", Status: "not_found", Error: "service not found: nginx"},
+				},
+			},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[web-01]", "not found: service not found: nginx")
+				s.NotContains(output, "error:")
+			},
+		},
+		{
+			name: "Host with status not_found and no error renders as not found",
+			result: engine.TaskResult{
+				Name:   "get-service-no-err",
+				Status: engine.StatusUnchanged,
+				HostResults: []engine.HostResult{
+					{Hostname: "web-02", Status: "not_found"},
+				},
+			},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[web-02]", "not found")
+				s.NotContains(output, "error:")
+			},
+		},
+		{
 			name: "Host with status failed and error renders with failed prefix",
 			result: engine.TaskResult{
 				Name:   "broadcast-failed",
