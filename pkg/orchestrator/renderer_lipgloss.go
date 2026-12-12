@@ -284,6 +284,12 @@ func (r *lipglossRenderer) printHostResults(
 				msg = "skipped: " + hr.Error
 			}
 			status = r.yellow.Render(msg)
+		case HostStatusNotFound:
+			msg := "not found"
+			if hr.Error != "" {
+				msg = "not found: " + hr.Error
+			}
+			status = r.yellow.Render(msg)
 		case "failed":
 			msg := "failed"
 			if hr.Error != "" {

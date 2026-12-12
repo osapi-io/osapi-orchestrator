@@ -59,6 +59,13 @@ func (s *HostStatusPublicTestSuite) TestHostStatusConstants() {
 			},
 		},
 		{
+			name:   "not_found constant",
+			status: orchestrator.HostStatusNotFound,
+			validateFunc: func(status string) {
+				s.Equal("not_found", status)
+			},
+		},
+		{
 			name:   "failed constant",
 			status: orchestrator.HostStatusFailed,
 			validateFunc: func(status string) {

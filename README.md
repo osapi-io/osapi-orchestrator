@@ -54,7 +54,7 @@ DAG-based plans with typed results, guards, retry, and discovery.
 | [Guards](docs/features/guards.md)                 | Conditional steps (When, OnlyIfChanged...)     |
 | [Error Recovery](docs/features/error-recovery.md) | Continue strategy with OnlyIfFailed cleanup    |
 | [Broadcast](docs/features/broadcast.md)           | A result for each host of `_all`/label targets |
-| [Host Status](docs/features/guards.md)            | Skipped and failed status for each host        |
+| [Host Status](docs/features/guards.md)            | Skipped, not found and failed for each host    |
 | [Retry](docs/features/retry.md)                   | Automatic retry with exponential backoff       |
 | [Discovery](docs/features/discovery.md)           | Find agents by OS, arch, labels, conditions    |
 | [File Workflow](docs/features/file-workflow.md)   | Upload, deploy, drift check, undeploy          |
