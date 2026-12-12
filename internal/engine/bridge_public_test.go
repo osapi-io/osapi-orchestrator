@@ -173,6 +173,13 @@ func (s *BridgePublicTestSuite) TestHostFailed() {
 			},
 		},
 		{
+			name: "not_found is not a failure, though it carries an error",
+			hr:   engine.HostResult{Status: "not_found", Error: "service not found: nginx"},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
 			name: "timeout is a failure",
 			hr:   engine.HostResult{Status: "timeout"},
 			validateFunc: func(got bool) {

@@ -29,6 +29,11 @@ const (
 	// HostStatusSkipped indicates the operation is not supported on the host
 	// (e.g., a Darwin host in a Linux fleet). This is NOT an error.
 	HostStatusSkipped = "skipped"
+	// HostStatusNotFound indicates a read that found no item on the host,
+	// such as a service that the host does not have. A read step of one host
+	// gets it from a 404 with the reason not_found too. This is NOT an error:
+	// only a read gives it, and a write on an item that is not there fails.
+	HostStatusNotFound = "not_found"
 	// HostStatusFailed indicates the operation failed on the host.
 	HostStatusFailed = "failed"
 	// HostStatusTimeout indicates the host did not answer in time, so

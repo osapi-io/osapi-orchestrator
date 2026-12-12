@@ -31,7 +31,7 @@ func (o *Orchestrator) HostnameGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-hostname", false,
+		o, "get-hostname", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -47,7 +47,7 @@ func (o *Orchestrator) HostnameUpdate(
 	input osapi.HostnameUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-hostname", false,
+		o, "update-hostname", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -62,7 +62,7 @@ func (o *Orchestrator) StatusGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-status", false,
+		o, "get-status", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -77,7 +77,7 @@ func (o *Orchestrator) UptimeGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-uptime", false,
+		o, "get-uptime", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -92,7 +92,7 @@ func (o *Orchestrator) DiskGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-disk", false,
+		o, "get-disk", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -107,7 +107,7 @@ func (o *Orchestrator) MemoryGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-memory", false,
+		o, "get-memory", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -122,7 +122,7 @@ func (o *Orchestrator) LoadGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-load", false,
+		o, "get-load", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -137,7 +137,7 @@ func (o *Orchestrator) OSGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-os", false,
+		o, "get-os", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -153,7 +153,7 @@ func (o *Orchestrator) DNSGet(
 	interfaceName string,
 ) *Step {
 	return collectionStep(
-		o, "get-dns", false,
+		o, "get-dns", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -169,7 +169,7 @@ func (o *Orchestrator) DNSUpdate(
 	input osapi.DNSUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-dns", false,
+		o, "update-dns", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -185,7 +185,7 @@ func (o *Orchestrator) DNSDelete(
 	interfaceName string,
 ) *Step {
 	return collectionStep(
-		o, "delete-dns", false,
+		o, "delete-dns", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -201,7 +201,7 @@ func (o *Orchestrator) ConnectivityPing(
 	input osapi.ConnectivityPingInput,
 ) *Step {
 	return collectionStep(
-		o, "ping-connectivity", false,
+		o, "ping-connectivity", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -216,7 +216,7 @@ func (o *Orchestrator) InterfaceList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-interface", false,
+		o, "list-interface", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -232,7 +232,7 @@ func (o *Orchestrator) InterfaceGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-interface", false,
+		o, "get-interface", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -248,7 +248,7 @@ func (o *Orchestrator) InterfaceCreate(
 	input osapi.InterfaceCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-interface", false,
+		o, "create-interface", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -264,7 +264,7 @@ func (o *Orchestrator) InterfaceUpdate(
 	input osapi.InterfaceUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-interface", false,
+		o, "update-interface", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -280,7 +280,7 @@ func (o *Orchestrator) InterfaceDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-interface", false,
+		o, "delete-interface", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -296,7 +296,7 @@ func (o *Orchestrator) InterfaceRouteList(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "list-interface-route", false,
+		o, "list-interface-route", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -312,7 +312,7 @@ func (o *Orchestrator) InterfaceRouteCreate(
 	input osapi.InterfaceRouteCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-interface-route", false,
+		o, "create-interface-route", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -328,7 +328,7 @@ func (o *Orchestrator) InterfaceRouteUpdate(
 	input osapi.InterfaceRouteUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-interface-route", false,
+		o, "update-interface-route", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -344,7 +344,7 @@ func (o *Orchestrator) InterfaceRouteDelete(
 	input osapi.InterfaceRouteDeleteInput,
 ) *Step {
 	return collectionStep(
-		o, "delete-interface-route", false,
+		o, "delete-interface-route", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -360,7 +360,7 @@ func (o *Orchestrator) NodeFileGet(
 	path string,
 ) *Step {
 	return collectionStep(
-		o, "get-node-file", false,
+		o, "get-node-file", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -376,7 +376,7 @@ func (o *Orchestrator) NodeFileUpdate(
 	input osapi.NodeFileUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-node-file", false,
+		o, "update-node-file", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -392,7 +392,7 @@ func (o *Orchestrator) NodeFileDelete(
 	input osapi.NodeFileDeleteInput,
 ) *Step {
 	return collectionStep(
-		o, "delete-node-file", false,
+		o, "delete-node-file", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -408,7 +408,7 @@ func (o *Orchestrator) DockerList(
 	params osapi.DockerListParams,
 ) *Step {
 	return collectionStep(
-		o, "list-docker", false,
+		o, "list-docker", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -424,7 +424,7 @@ func (o *Orchestrator) DockerGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-docker", false,
+		o, "get-docker", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -440,7 +440,7 @@ func (o *Orchestrator) DockerCreate(
 	input osapi.DockerCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-docker", true,
+		o, "create-docker", unsafeWrite,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -456,7 +456,7 @@ func (o *Orchestrator) DockerStart(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "start-docker", false,
+		o, "start-docker", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -472,7 +472,7 @@ func (o *Orchestrator) DockerStop(
 	input osapi.DockerStopInput,
 ) *Step {
 	return collectionStep(
-		o, "stop-docker", false,
+		o, "stop-docker", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -488,7 +488,7 @@ func (o *Orchestrator) DockerExec(
 	input osapi.DockerExecInput,
 ) *Step {
 	return collectionStep(
-		o, "exec-docker", true,
+		o, "exec-docker", unsafeWrite,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -504,7 +504,7 @@ func (o *Orchestrator) DockerDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-docker", false,
+		o, "delete-docker", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -520,7 +520,7 @@ func (o *Orchestrator) ImagePull(
 	input osapi.ImagePullInput,
 ) *Step {
 	return collectionStep(
-		o, "pull-image", false,
+		o, "pull-image", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -536,7 +536,7 @@ func (o *Orchestrator) ImageDelete(
 	input osapi.ImageDeleteInput,
 ) *Step {
 	return collectionStep(
-		o, "delete-image", false,
+		o, "delete-image", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -551,7 +551,7 @@ func (o *Orchestrator) ScheduleList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-schedule", false,
+		o, "list-schedule", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -567,7 +567,7 @@ func (o *Orchestrator) ScheduleGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-schedule", false,
+		o, "get-schedule", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -583,7 +583,7 @@ func (o *Orchestrator) ScheduleCreate(
 	input osapi.ScheduleCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-schedule", false,
+		o, "create-schedule", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -599,7 +599,7 @@ func (o *Orchestrator) ScheduleUpdate(
 	input osapi.ScheduleUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-schedule", false,
+		o, "update-schedule", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -615,7 +615,7 @@ func (o *Orchestrator) ScheduleDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-schedule", false,
+		o, "delete-schedule", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -631,7 +631,7 @@ func (o *Orchestrator) SysctlList(
 	params osapi.SysctlListParams,
 ) *Step {
 	return collectionStep(
-		o, "list-sysctl", false,
+		o, "list-sysctl", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -647,7 +647,7 @@ func (o *Orchestrator) SysctlGet(
 	key string,
 ) *Step {
 	return collectionStep(
-		o, "get-sysctl", false,
+		o, "get-sysctl", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -663,7 +663,7 @@ func (o *Orchestrator) SysctlCreate(
 	input osapi.SysctlCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-sysctl", false,
+		o, "create-sysctl", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -679,7 +679,7 @@ func (o *Orchestrator) SysctlUpdate(
 	input osapi.SysctlUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-sysctl", false,
+		o, "update-sysctl", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -695,7 +695,7 @@ func (o *Orchestrator) SysctlDelete(
 	key string,
 ) *Step {
 	return collectionStep(
-		o, "delete-sysctl", false,
+		o, "delete-sysctl", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -710,7 +710,7 @@ func (o *Orchestrator) NTPGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-ntp", false,
+		o, "get-ntp", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -726,7 +726,7 @@ func (o *Orchestrator) NTPCreate(
 	input osapi.NTPCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-ntp", false,
+		o, "create-ntp", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -742,7 +742,7 @@ func (o *Orchestrator) NTPUpdate(
 	input osapi.NTPUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-ntp", false,
+		o, "update-ntp", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -757,7 +757,7 @@ func (o *Orchestrator) NTPDelete(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "delete-ntp", false,
+		o, "delete-ntp", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -772,7 +772,7 @@ func (o *Orchestrator) TimezoneGet(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "get-timezone", false,
+		o, "get-timezone", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -788,7 +788,7 @@ func (o *Orchestrator) TimezoneUpdate(
 	input osapi.TimezoneUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-timezone", false,
+		o, "update-timezone", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -803,7 +803,7 @@ func (o *Orchestrator) ServiceList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-service", false,
+		o, "list-service", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -819,7 +819,7 @@ func (o *Orchestrator) ServiceGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-service", false,
+		o, "get-service", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -835,7 +835,7 @@ func (o *Orchestrator) ServiceCreate(
 	input osapi.ServiceCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-service", false,
+		o, "create-service", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -851,7 +851,7 @@ func (o *Orchestrator) ServiceUpdate(
 	input osapi.ServiceUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-service", false,
+		o, "update-service", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -867,7 +867,7 @@ func (o *Orchestrator) ServiceDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-service", false,
+		o, "delete-service", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -883,7 +883,7 @@ func (o *Orchestrator) ServiceStart(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "start-service", false,
+		o, "start-service", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -899,7 +899,7 @@ func (o *Orchestrator) ServiceStop(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "stop-service", false,
+		o, "stop-service", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -915,7 +915,7 @@ func (o *Orchestrator) ServiceRestart(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "restart-service", true,
+		o, "restart-service", unsafeWrite,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -931,7 +931,7 @@ func (o *Orchestrator) ServiceEnable(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "enable-service", false,
+		o, "enable-service", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -947,7 +947,7 @@ func (o *Orchestrator) ServiceDisable(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "disable-service", false,
+		o, "disable-service", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -962,7 +962,7 @@ func (o *Orchestrator) PackageList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-package", false,
+		o, "list-package", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -978,7 +978,7 @@ func (o *Orchestrator) PackageGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-package", false,
+		o, "get-package", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -994,7 +994,7 @@ func (o *Orchestrator) PackageCreate(
 	input osapi.PackageCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-package", false,
+		o, "create-package", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1010,7 +1010,7 @@ func (o *Orchestrator) PackageDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-package", false,
+		o, "delete-package", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1025,7 +1025,7 @@ func (o *Orchestrator) PackageUpdatesList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-package-updates", false,
+		o, "list-package-updates", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1040,7 +1040,7 @@ func (o *Orchestrator) PackageUpdatesUpdate(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "update-package-updates", false,
+		o, "update-package-updates", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1055,7 +1055,7 @@ func (o *Orchestrator) UserList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-user", false,
+		o, "list-user", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1071,7 +1071,7 @@ func (o *Orchestrator) UserGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-user", false,
+		o, "get-user", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1087,7 +1087,7 @@ func (o *Orchestrator) UserCreate(
 	input osapi.UserCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-user", false,
+		o, "create-user", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1103,7 +1103,7 @@ func (o *Orchestrator) UserUpdate(
 	input osapi.UserUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-user", false,
+		o, "update-user", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1119,7 +1119,7 @@ func (o *Orchestrator) UserDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-user", false,
+		o, "delete-user", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1135,7 +1135,7 @@ func (o *Orchestrator) UserPasswordUpdate(
 	input osapi.UserPasswordUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-user-password", false,
+		o, "update-user-password", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1151,7 +1151,7 @@ func (o *Orchestrator) UserSSHKeyList(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "list-user-ssh-key", false,
+		o, "list-user-ssh-key", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1167,7 +1167,7 @@ func (o *Orchestrator) UserSSHKeyCreate(
 	input osapi.UserSSHKeyCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-user-ssh-key", false,
+		o, "create-user-ssh-key", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1183,7 +1183,7 @@ func (o *Orchestrator) UserSSHKeyDelete(
 	input osapi.UserSSHKeyDeleteInput,
 ) *Step {
 	return collectionStep(
-		o, "delete-user-ssh-key", false,
+		o, "delete-user-ssh-key", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1198,7 +1198,7 @@ func (o *Orchestrator) GroupList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-group", false,
+		o, "list-group", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1214,7 +1214,7 @@ func (o *Orchestrator) GroupGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-group", false,
+		o, "get-group", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1230,7 +1230,7 @@ func (o *Orchestrator) GroupCreate(
 	input osapi.GroupCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-group", false,
+		o, "create-group", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1246,7 +1246,7 @@ func (o *Orchestrator) GroupUpdate(
 	input osapi.GroupUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-group", false,
+		o, "update-group", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1262,7 +1262,7 @@ func (o *Orchestrator) GroupDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-group", false,
+		o, "delete-group", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1277,7 +1277,7 @@ func (o *Orchestrator) CertificateList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-certificate", false,
+		o, "list-certificate", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1293,7 +1293,7 @@ func (o *Orchestrator) CertificateGet(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "get-certificate", false,
+		o, "get-certificate", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1309,7 +1309,7 @@ func (o *Orchestrator) CertificateCreate(
 	input osapi.CertificateCreateInput,
 ) *Step {
 	return collectionStep(
-		o, "create-certificate", false,
+		o, "create-certificate", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1325,7 +1325,7 @@ func (o *Orchestrator) CertificateUpdate(
 	input osapi.CertificateUpdateInput,
 ) *Step {
 	return collectionStep(
-		o, "update-certificate", false,
+		o, "update-certificate", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1341,7 +1341,7 @@ func (o *Orchestrator) CertificateDelete(
 	name string,
 ) *Step {
 	return collectionStep(
-		o, "delete-certificate", false,
+		o, "delete-certificate", writes,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1356,7 +1356,7 @@ func (o *Orchestrator) ProcessList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-process", false,
+		o, "list-process", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1372,7 +1372,7 @@ func (o *Orchestrator) ProcessGet(
 	pid int,
 ) *Step {
 	return collectionStep(
-		o, "get-process", false,
+		o, "get-process", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1388,7 +1388,7 @@ func (o *Orchestrator) ProcessSignal(
 	input osapi.ProcessSignalInput,
 ) *Step {
 	return collectionStep(
-		o, "signal-process", true,
+		o, "signal-process", unsafeWrite,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1404,7 +1404,7 @@ func (o *Orchestrator) PowerReboot(
 	input osapi.PowerRebootInput,
 ) *Step {
 	return collectionStep(
-		o, "reboot-power", true,
+		o, "reboot-power", unsafeWrite,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1420,7 +1420,7 @@ func (o *Orchestrator) PowerShutdown(
 	input osapi.PowerShutdownInput,
 ) *Step {
 	return collectionStep(
-		o, "shutdown-power", true,
+		o, "shutdown-power", unsafeWrite,
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1436,7 +1436,7 @@ func (o *Orchestrator) LogList(
 	params osapi.LogListParams,
 ) *Step {
 	return collectionStep(
-		o, "list-log", false,
+		o, "list-log", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,
@@ -1451,7 +1451,7 @@ func (o *Orchestrator) LogSourceList(
 	target string,
 ) *Step {
 	return collectionStep(
-		o, "list-log-source", false,
+		o, "list-log-source", reads(target),
 		func(
 			ctx context.Context,
 			c *osapi.Client,

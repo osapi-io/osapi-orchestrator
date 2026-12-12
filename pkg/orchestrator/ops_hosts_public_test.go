@@ -1034,6 +1034,100 @@ func (s *OpsPublicTestSuite) TestHostOpRefusals() {
 			},
 		},
 		{
+			name:   "A read of one host that finds no item is a not_found host, not a failure",
+			status: http.StatusNotFound,
+			body:   `{"error":"service not found: nginx","reason":"not_found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ServiceGet("web-01", "nginx")
+			},
+			validateFunc: func(report *orchestrator.Report, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(report.Tasks, 1)
+				s.Require().Len(report.Tasks[0].HostResults, 1)
+				hr := report.Tasks[0].HostResults[0]
+				s.Equal("web-01", hr.Hostname)
+				s.Equal(orchestrator.HostStatusNotFound, hr.Status)
+				s.Equal("service not found: nginx", hr.Error)
+			},
+		},
+		{
+			name:   "A list of one host that finds no item is a not_found host",
+			status: http.StatusNotFound,
+			body:   `{"error":"sysctl entry not found","reason":"not_found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.SysctlList("web-01", osapi.SysctlListParams{})
+			},
+			validateFunc: func(report *orchestrator.Report, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(report.Tasks[0].HostResults, 1)
+				s.Equal(orchestrator.HostStatusNotFound, report.Tasks[0].HostResults[0].Status)
+			},
+		},
+		{
+			name:   "A write of one host on an item that is not there fails",
+			status: http.StatusNotFound,
+			body:   `{"error":"service not found: nginx","reason":"not_found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ServiceStart("web-01", "nginx")
+			},
+			validateFunc: func(_ *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "start-service")
+				s.Contains(err.Error(), "service not found: nginx")
+			},
+		},
+		{
+			name:   "An action of one host on an item that is not there fails",
+			status: http.StatusNotFound,
+			body:   `{"error":"process not found: 4242","reason":"not_found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ProcessSignal("web-01", osapi.ProcessSignalInput{Signal: "TERM"})
+			},
+			validateFunc: func(_ *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "signal-process")
+			},
+		},
+		{
+			name:   "A read with a 404 of another reason fails",
+			status: http.StatusNotFound,
+			body:   `{"error":"service is not managed: nginx","reason":"not_managed"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ServiceGet("web-01", "nginx")
+			},
+			validateFunc: func(_ *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "get-service")
+				s.Contains(err.Error(), "service is not managed: nginx")
+			},
+		},
+		{
+			name:   "A read with a 404 of no reason fails",
+			status: http.StatusNotFound,
+			body:   `{"error":"no route"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ServiceGet("web-01", "nginx")
+			},
+			validateFunc: func(_ *orchestrator.Report, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "get-service")
+			},
+		},
+		{
+			name:   "A broadcast read with a not_found row is no failure",
+			status: http.StatusOK,
+			body: `{"results":[{"hostname":"web-01","status":"ok"},` +
+				`{"hostname":"web-02","status":"not_found","error":"service not found: nginx"}],"job_id":"j"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ServiceGet("_all", "nginx")
+			},
+			validateFunc: func(report *orchestrator.Report, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(report.Tasks[0].HostResults, 2)
+				s.Equal(orchestrator.HostStatusNotFound, report.Tasks[0].HostResults[1].Status)
+			},
+		},
+		{
 			name:   "A command exits non-zero",
 			status: http.StatusOK,
 			body:   `{"results":[{"hostname":"web-01","status":"ok","exit_code":3}],"job_id":"j"}`,
