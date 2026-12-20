@@ -60,16 +60,24 @@ just deps
   - `ops.go`. The step helpers and the controller operations.
   - `ops_hosts.go`. One constructor for each SDK call to the hosts.
   - `step.go`. Step chaining: guards, retry and ordering.
-  - `result.go`. The result types: `Results`, `TaskStatus`, `Report`.
-  - `host_status.go`. The `HostStatusOk`, `Skipped` and `Failed` constants.
+  - `retry.go`. `Permanent` and `Retryable`, which tell if a retry can fix an
+    error.
+  - `result.go`. The result types: `Result`, `TaskResult`, `HostResult`,
+    `Results`, `TaskStatus` and `Report`, and their conversion from and to the
+    types of the engine.
+  - `host_status.go`. The `HostStatus` constants, from the row statuses of the
+    SDK.
   - `discover.go`. `Discover` and `GroupByFact`.
   - `predicate.go`. The agent predicates: OS, Arch, HasLabel and more.
   - `renderer.go`. The renderer interface.
   - `renderer_lipgloss.go`. The terminal output renderer.
   - `generate.go`. The mockgen directive, with no code.
-  - `options.go`. The option types: verbose, upload and retry.
-  - `types.go`. The `Orchestrator` struct, and aliases onto the engine.
-- **`internal/engine/`.** The engine that runs a plan.
+  - `options.go`. The options of the plan, the SDK client, an upload and a
+    retry.
+  - `types.go`. The `Orchestrator` struct.
+- **`internal/engine/`.** The engine that runs a plan. No exported name of
+  `pkg/orchestrator` has a type of the engine, because a caller cannot import
+  it.
 - **`docs/`.**
   - `operations/`. The operation reference, one doc for each operation.
     `README.md` is the index. A host operation is `{service}/{method}.md`, such

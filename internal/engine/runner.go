@@ -614,9 +614,8 @@ retryLoop:
 }
 
 // jitter spreads a backoff delay over its upper half, so that clients
-// that failed at the same time do not retry at the same time. It is a
-// variable so that a test can make it exact.
-var jitter = func(
+// that failed at the same time do not retry at the same time.
+func jitter(
 	d time.Duration,
 ) time.Duration {
 	if d <= 1 {

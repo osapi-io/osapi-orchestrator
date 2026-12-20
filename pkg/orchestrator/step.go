@@ -22,6 +22,7 @@ package orchestrator
 
 import (
 	"fmt"
+	"slices"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 
@@ -34,7 +35,8 @@ type Step struct {
 	task *engine.Task
 }
 
-// Named overrides the auto-generated step name.
+// Named overrides the auto-generated step name. The name of each step of
+// a plan is different: Run refuses a plan where two steps have one name.
 func (s *Step) Named(
 	name string,
 ) *Step {
@@ -97,68 +99,28 @@ func (s *Step) OnlyIfChanged() *Step {
 // guards does not.
 func (s *Step) OnlyIfFailed() *Step {
 	s.task.RunsOnFailure()
-	s.task.WhenWithReason(func(sdkResults engine.Results) bool {
-		for _, dep := range s.task.Dependencies() {
-			if r := sdkResults.Get(dep.Name()); r != nil && r.Status == engine.StatusFailed {
-				return true
-			}
-		}
 
-		return false
-	}, "only-if-failed: no dependency failed")
-
-	return s
+	return s.onlyIf("only-if-failed: no dependency failed", anyDep(
+		func(r *engine.Result) bool { return r.Status == engine.StatusFailed },
+	))
 }
 
 // OnlyIfAllChanged skips this step unless all dependencies reported
 // changes.
 func (s *Step) OnlyIfAllChanged() *Step {
-	s.task.WhenWithReason(func(sdkResults engine.Results) bool {
-		deps := s.task.Dependencies()
-		if len(deps) == 0 {
-			return false
-		}
-
-		for _, dep := range deps {
-			r := sdkResults.Get(dep.Name())
-			if r == nil || !r.Changed {
-				return false
-			}
-		}
-
-		return true
-	}, "only-if-all-changed: not all dependencies changed")
-
-	return s
+	return s.onlyIf("only-if-all-changed: not all dependencies changed", allDeps(
+		func(r *engine.Result) bool { return r.Changed },
+	))
 }
 
 // OnlyIfAnyHostFailed skips this step unless any host in any
 // dependency has an error. Only meaningful for broadcast operations.
 func (s *Step) OnlyIfAnyHostFailed() *Step {
 	s.task.RunsOnFailure()
-	s.task.WhenWithReason(func(sdkResults engine.Results) bool {
-		deps := s.task.Dependencies()
-		if len(deps) == 0 {
-			return false
-		}
 
-		for _, dep := range deps {
-			r := sdkResults.Get(dep.Name())
-			if r == nil || len(r.HostResults) == 0 {
-				continue
-			}
-
-			for _, hr := range r.HostResults {
-				if engine.HostFailed(hr) {
-					return true
-				}
-			}
-		}
-
-		return false
-	}, "only-if-any-host-failed: no host failed")
-
-	return s
+	return s.onlyIf("only-if-any-host-failed: no host failed", anyDep(
+		anyHost(engine.HostFailed),
+	))
 }
 
 // OnlyIfAnyHostSkipped skips this step unless any host in any
@@ -166,114 +128,105 @@ func (s *Step) OnlyIfAnyHostFailed() *Step {
 // for broadcast operations. Skipped hosts are NOT errors, they
 // indicate the operation is not available on that OS family.
 func (s *Step) OnlyIfAnyHostSkipped() *Step {
-	s.task.WhenWithReason(func(sdkResults engine.Results) bool {
-		deps := s.task.Dependencies()
-		if len(deps) == 0 {
-			return false
-		}
-
-		for _, dep := range deps {
-			r := sdkResults.Get(dep.Name())
-			if r == nil || len(r.HostResults) == 0 {
-				continue
-			}
-
-			for _, hr := range r.HostResults {
-				if hr.Status == HostStatusSkipped {
-					return true
-				}
-			}
-		}
-
-		return false
-	}, "only-if-any-host-skipped: no host skipped")
-
-	return s
+	return s.onlyIf("only-if-any-host-skipped: no host skipped", anyDep(
+		anyHost(func(hr engine.HostResult) bool { return hr.Status == HostStatusSkipped }),
+	))
 }
 
 // OnlyIfAllHostsFailed skips this step unless every host in every
 // dependency has an error. Only meaningful for broadcast operations.
 func (s *Step) OnlyIfAllHostsFailed() *Step {
 	s.task.RunsOnFailure()
-	s.task.WhenWithReason(func(sdkResults engine.Results) bool {
-		deps := s.task.Dependencies()
-		if len(deps) == 0 {
-			return false
-		}
 
-		for _, dep := range deps {
-			r := sdkResults.Get(dep.Name())
-			if r == nil || len(r.HostResults) == 0 {
-				return false
-			}
-
-			for _, hr := range r.HostResults {
-				if !engine.HostFailed(hr) {
-					return false
-				}
-			}
-		}
-
-		return true
-	}, "only-if-all-hosts-failed: not all hosts failed")
-
-	return s
+	return s.onlyIf("only-if-all-hosts-failed: not all hosts failed", allDeps(
+		allHosts(engine.HostFailed),
+	))
 }
 
 // OnlyIfAnyHostChanged skips this step unless any host in any
 // dependency reported changes. Only meaningful for broadcast operations.
 func (s *Step) OnlyIfAnyHostChanged() *Step {
-	s.task.WhenWithReason(func(sdkResults engine.Results) bool {
-		deps := s.task.Dependencies()
-		if len(deps) == 0 {
-			return false
-		}
-
-		for _, dep := range deps {
-			r := sdkResults.Get(dep.Name())
-			if r == nil || len(r.HostResults) == 0 {
-				continue
-			}
-
-			for _, hr := range r.HostResults {
-				if hr.Changed {
-					return true
-				}
-			}
-		}
-
-		return false
-	}, "only-if-any-host-changed: no host changed")
-
-	return s
+	return s.onlyIf("only-if-any-host-changed: no host changed", anyDep(
+		anyHost(hostChanged),
+	))
 }
 
 // OnlyIfAllHostsChanged skips this step unless every host in every
 // dependency reported changes. Only meaningful for broadcast operations.
 func (s *Step) OnlyIfAllHostsChanged() *Step {
-	s.task.WhenWithReason(func(sdkResults engine.Results) bool {
-		deps := s.task.Dependencies()
-		if len(deps) == 0 {
-			return false
+	return s.onlyIf("only-if-all-hosts-changed: not all hosts changed", allDeps(
+		allHosts(hostChanged),
+	))
+}
+
+// onlyIf adds a guard that reads the results of the dependencies. The
+// result of a dependency that did not run is nil.
+func (s *Step) onlyIf(
+	reason string,
+	hold func(deps []*engine.Result) bool,
+) *Step {
+	s.task.WhenWithReason(func(results engine.Results) bool {
+		deps := make([]*engine.Result, len(s.task.Dependencies()))
+		for i, dep := range s.task.Dependencies() {
+			deps[i] = results.Get(dep.Name())
 		}
 
-		for _, dep := range deps {
-			r := sdkResults.Get(dep.Name())
-			if r == nil || len(r.HostResults) == 0 {
-				return false
-			}
-
-			for _, hr := range r.HostResults {
-				if !hr.Changed {
-					return false
-				}
-			}
-		}
-
-		return true
-	}, "only-if-all-hosts-changed: not all hosts changed")
+		return hold(deps)
+	}, reason)
 
 	return s
+}
+
+// anyDep holds when check holds for one or more dependencies.
+func anyDep(
+	check func(*engine.Result) bool,
+) func([]*engine.Result) bool {
+	return func(deps []*engine.Result) bool {
+		return slices.ContainsFunc(deps, func(r *engine.Result) bool {
+			return r != nil && check(r)
+		})
+	}
+}
+
+// allDeps holds when check holds for each dependency, and there is one.
+func allDeps(
+	check func(*engine.Result) bool,
+) func([]*engine.Result) bool {
+	return func(deps []*engine.Result) bool {
+		return len(deps) > 0 && !slices.ContainsFunc(deps, func(r *engine.Result) bool {
+			return r == nil || !check(r)
+		})
+	}
+}
+
+// anyHost holds when check holds for one or more hosts of the result.
+func anyHost(
+	check func(engine.HostResult) bool,
+) func(*engine.Result) bool {
+	return func(r *engine.Result) bool {
+		return slices.ContainsFunc(r.HostResults, check)
+	}
+}
+
+// allHosts holds when check holds for each host of the result, and there
+// is one.
+func allHosts(
+	check func(engine.HostResult) bool,
+) func(*engine.Result) bool {
+	return func(r *engine.Result) bool {
+		return len(r.HostResults) > 0 &&
+			!slices.ContainsFunc(
+				r.HostResults,
+				func(hr engine.HostResult) bool { return !check(hr) },
+			)
+	}
+}
+
+// hostChanged reports whether the host reported a change.
+func hostChanged(
+	hr engine.HostResult,
+) bool {
+	return hr.Changed
 }
 
 // When adds a guard condition: the step only runs if the predicate

@@ -21,9 +21,6 @@
 package orchestrator
 
 import (
-	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
@@ -148,101 +145,6 @@ func (s *DiscoverTestSuite) TestFactValue() {
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
 			tc.validateFunc(factValue(tc.agent, tc.key))
-		})
-	}
-}
-
-func (s *DiscoverTestSuite) TestFetchAgents() {
-	tests := []struct {
-		name         string
-		handler      http.HandlerFunc
-		setup        func()
-		teardown     func()
-		validateFunc func([]osapi.AgentInfo, error)
-	}{
-		{
-			name: "returns agents on success",
-			handler: http.HandlerFunc(func(
-				w http.ResponseWriter,
-				_ *http.Request,
-			) {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write([]byte(
-					`{"items":[{"hostname":"web-01","state": "Ready"}],"total_items":1}`,
-				))
-			}),
-			validateFunc: func(
-				agents []osapi.AgentInfo,
-				err error,
-			) {
-				s.NoError(err)
-				s.Len(agents, 1)
-				s.Equal("web-01", agents[0].Hostname)
-			},
-		},
-		{
-			name: "returns error when plan fails",
-			handler: http.HandlerFunc(func(
-				w http.ResponseWriter,
-				_ *http.Request,
-			) {
-				w.WriteHeader(http.StatusInternalServerError)
-				_, _ = w.Write([]byte(`{"error":"server error"}`))
-			}),
-			validateFunc: func(
-				agents []osapi.AgentInfo,
-				err error,
-			) {
-				s.Error(err)
-				s.Nil(agents)
-				s.Contains(err.Error(), "run agent list")
-			},
-		},
-		{
-			name: "returns error when decode fails",
-			handler: http.HandlerFunc(func(
-				w http.ResponseWriter,
-				_ *http.Request,
-			) {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write([]byte(
-					`{"items":[{"hostname":"web-01"}],"total_items":1}`,
-				))
-			}),
-			setup: func() {
-				fetchAgentsDecodeName = "wrong-name"
-			},
-			teardown: func() {
-				fetchAgentsDecodeName = "list-agents"
-			},
-			validateFunc: func(
-				agents []osapi.AgentInfo,
-				err error,
-			) {
-				s.Error(err)
-				s.Nil(agents)
-				s.Contains(err.Error(), "decode agent list")
-			},
-		},
-	}
-
-	for _, tc := range tests {
-		s.Run(tc.name, func() {
-			if tc.setup != nil {
-				tc.setup()
-			}
-			if tc.teardown != nil {
-				defer tc.teardown()
-			}
-
-			server := httptest.NewServer(tc.handler)
-			defer server.Close()
-
-			orch := New(server.URL, "test-token")
-			agents, err := orch.fetchAgents(context.Background())
-			tc.validateFunc(agents, err)
 		})
 	}
 }

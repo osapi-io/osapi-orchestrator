@@ -126,9 +126,10 @@ func (s *PlanPublicTestSuite) TestRun() {
 				report, err := plan.Run(context.Background())
 				s.Require().NoError(err)
 				s.Equal([]string{"a", "b", "c"}, order)
-				s.Len(report.Tasks, 3)
-				s.Contains(report.Summary(), "2 changed")
-				s.Contains(report.Summary(), "1 unchanged")
+				s.Require().Len(report.Tasks, 3)
+				s.Equal(engine.StatusChanged, report.Tasks[0].Status)
+				s.Equal(engine.StatusChanged, report.Tasks[1].Status)
+				s.Equal(engine.StatusUnchanged, report.Tasks[2].Status)
 			},
 		},
 		{
@@ -688,7 +689,7 @@ func (s *PlanPublicTestSuite) TestRun() {
 				report, err := plan.Run(context.Background())
 				s.Require().NoError(err)
 				s.False(ran)
-				s.Contains(report.Summary(), "skipped")
+				s.Equal(engine.StatusSkipped, statusMap(report)["conditional"])
 			},
 		},
 		{

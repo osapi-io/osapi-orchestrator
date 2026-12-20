@@ -51,8 +51,6 @@ type testNested struct {
 func (s *BridgePublicTestSuite) TestStructToMap() {
 	tests := []struct {
 		name         string
-		setupFn      func()
-		teardownFn   func()
 		input        any
 		validateFunc func(m map[string]any, err error)
 	}{
@@ -113,19 +111,10 @@ func (s *BridgePublicTestSuite) TestStructToMap() {
 			},
 		},
 		{
-			name: "returns the error when decoding fails",
-			setupFn: func() {
-				engine.SetJSONUnmarshalFn(func(
-					_ []byte,
-					_ any,
-				) error {
-					return fmt.Errorf("forced unmarshal error")
-				})
-			},
-			teardownFn: engine.ResetJSONUnmarshalFn,
-			input:      testStruct{Name: "test"},
+			name:  "returns the error of input that is not a JSON object",
+			input: []int{1, 2},
 			validateFunc: func(m map[string]any, err error) {
-				s.ErrorContains(err, "forced unmarshal error")
+				s.ErrorContains(err, "decode []int:")
 				s.Nil(m)
 			},
 		},
@@ -133,13 +122,6 @@ func (s *BridgePublicTestSuite) TestStructToMap() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.setupFn != nil {
-				tt.setupFn()
-			}
-			if tt.teardownFn != nil {
-				defer tt.teardownFn()
-			}
-
 			tt.validateFunc(engine.StructToMap(tt.input))
 		})
 	}
@@ -222,12 +204,11 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 		name         string
 		col          osapi.Collection[osapi.HostnameResult]
 		rawJSON      []byte
-		setupFn      func()
 		toHost       func(osapi.HostnameResult) (engine.HostResult, error)
 		validateFunc func(*engine.Result, error)
 	}{
 		{
-			name: "single result with auto-populated data",
+			name: "single result with no change",
 			col: osapi.Collection[osapi.HostnameResult]{
 				Results: []osapi.HostnameResult{
 					{Hostname: "web-01", Changed: false},
@@ -245,8 +226,6 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 				hr := result.HostResults[0]
 				s.Equal("web-01", hr.Hostname)
 				s.False(hr.Changed)
-				s.Require().NotNil(hr.Data)
-				s.Equal("web-01", hr.Data["hostname"])
 			},
 		},
 		{
@@ -310,36 +289,13 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 			},
 		},
 		{
-			name: "data auto-populated via StructToMap when mapper leaves it nil",
-			col: osapi.Collection[osapi.HostnameResult]{
-				Results: []osapi.HostnameResult{
-					{Hostname: "db-01", Changed: false, Error: "timeout"},
-				},
-				JobID: "job-auto",
-			},
-			toHost: func(r osapi.HostnameResult) (engine.HostResult, error) {
-				return engine.HostResult{
-					Hostname: r.Hostname,
-					Changed:  r.Changed,
-					Error:    r.Error,
-				}, nil
-			},
-			validateFunc: func(result *engine.Result, err error) {
-				s.EqualError(err, "1 of 1 hosts failed: db-01: timeout")
-				s.Require().NotNil(result)
-				hr := result.HostResults[0]
-				s.Require().NotNil(hr.Data)
-				s.Equal("db-01", hr.Data["hostname"])
-				s.Equal("timeout", hr.Data["error"])
-			},
-		},
-		{
 			name: "a failed host fails the step and keeps the partial result",
 			col: osapi.Collection[osapi.HostnameResult]{
 				Results: []osapi.HostnameResult{
 					{Hostname: "web-01", Changed: true},
 					{Hostname: "web-02", Status: "failed"},
 					{Hostname: "web-03", Status: "skipped", Error: "unsupported"},
+					{Hostname: "web-04", Status: "failed", Error: "no such unit"},
 				},
 				JobID: "job-partial",
 			},
@@ -354,14 +310,14 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 			validateFunc: func(result *engine.Result, err error) {
 				// A skipped host is not a failure; a failed host with no
 				// error gives its status.
-				s.EqualError(err, "1 of 3 hosts failed: web-02: failed")
+				s.EqualError(err, "2 of 4 hosts failed: web-02: failed; web-04: no such unit")
 				s.Require().NotNil(result)
 				s.True(result.Changed)
-				s.Len(result.HostResults, 3)
+				s.Len(result.HostResults, 4)
 			},
 		},
 		{
-			name: "data preserved when mapper sets it explicitly",
+			name: "the data of a host is the data that the mapper gives",
 			col: osapi.Collection[osapi.HostnameResult]{
 				Results: []osapi.HostnameResult{
 					{Hostname: "app-01", Changed: true},
@@ -434,30 +390,6 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 			},
 		},
 		{
-			name: "a failed StructToMap of the data is the error of the step",
-			col: osapi.Collection[osapi.HostnameResult]{
-				Results: []osapi.HostnameResult{
-					{Hostname: "web-01"},
-				},
-			},
-			setupFn: func() {
-				engine.SetJSONUnmarshalFn(func(
-					_ []byte,
-					_ any,
-				) error {
-					return fmt.Errorf("forced unmarshal error")
-				})
-			},
-			toHost: mapper,
-			validateFunc: func(result *engine.Result, err error) {
-				s.ErrorContains(
-					err,
-					"host result data: decode client.HostnameResult: forced unmarshal error",
-				)
-				s.Nil(result)
-			},
-		},
-		{
 			name: "invalid rawJSON returns error",
 			col: osapi.Collection[osapi.HostnameResult]{
 				Results: []osapi.HostnameResult{
@@ -476,11 +408,6 @@ func (s *BridgePublicTestSuite) TestCollectionResult() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.setupFn != nil {
-				tt.setupFn()
-				defer engine.ResetJSONUnmarshalFn()
-			}
-
 			tt.validateFunc(engine.CollectionResult(
 				tt.col,
 				tt.rawJSON,

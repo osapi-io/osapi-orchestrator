@@ -27,7 +27,6 @@ import (
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/osapi-orchestrator/internal/engine"
 	"github.com/osapi-io/osapi-orchestrator/pkg/orchestrator"
 )
 
@@ -40,18 +39,18 @@ func (s *ResultPublicTestSuite) TestDecode() {
 
 	tests := []struct {
 		name         string
-		results      engine.Results
+		results      map[string]*orchestrator.Result
 		lookupName   string
 		target       any
 		validateFunc func(error)
 	}{
 		{
 			name: "Decodes hostname from host results",
-			results: engine.Results{
-				"get-hostname": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"get-hostname": {
 					Changed: false,
 					Data:    map[string]any{"results": []any{}},
-					HostResults: []engine.HostResult{
+					HostResults: []orchestrator.HostResult{
 						{
 							Hostname: "web-01",
 							Data: map[string]any{
@@ -66,10 +65,10 @@ func (s *ResultPublicTestSuite) TestDecode() {
 			target:     &osapi.HostnameEntry{},
 			validateFunc: func(decodeErr error) {
 				s.NoError(decodeErr)
-				r := orchestrator.NewResults(engine.Results{
-					"get-hostname": &engine.Result{
+				r := orchestrator.NewResults(map[string]*orchestrator.Result{
+					"get-hostname": {
 						Data: map[string]any{"results": []any{}},
-						HostResults: []engine.HostResult{
+						HostResults: []orchestrator.HostResult{
 							{
 								Hostname: "web-01",
 								Data: map[string]any{
@@ -89,10 +88,10 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name: "Decodes command from host results",
-			results: engine.Results{
-				"run-uptime": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"run-uptime": {
 					Data: map[string]any{"results": []any{}},
-					HostResults: []engine.HostResult{
+					HostResults: []orchestrator.HostResult{
 						{
 							Hostname: "web-01",
 							Data: map[string]any{
@@ -108,10 +107,10 @@ func (s *ResultPublicTestSuite) TestDecode() {
 			target:     &osapi.CommandResult{},
 			validateFunc: func(decodeErr error) {
 				s.NoError(decodeErr)
-				r := orchestrator.NewResults(engine.Results{
-					"run-uptime": &engine.Result{
+				r := orchestrator.NewResults(map[string]*orchestrator.Result{
+					"run-uptime": {
 						Data: map[string]any{"results": []any{}},
-						HostResults: []engine.HostResult{
+						HostResults: []orchestrator.HostResult{
 							{
 								Hostname: "web-01",
 								Data: map[string]any{
@@ -133,8 +132,8 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name: "Falls back to Data when no host results",
-			results: engine.Results{
-				"summarize": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"summarize": {
 					Changed: true,
 					Data:    map[string]any{"host": "web-01"},
 				},
@@ -143,8 +142,8 @@ func (s *ResultPublicTestSuite) TestDecode() {
 			target:     &map[string]any{},
 			validateFunc: func(decodeErr error) {
 				s.NoError(decodeErr)
-				r := orchestrator.NewResults(engine.Results{
-					"summarize": &engine.Result{
+				r := orchestrator.NewResults(map[string]*orchestrator.Result{
+					"summarize": {
 						Changed: true,
 						Data:    map[string]any{"host": "web-01"},
 					},
@@ -157,8 +156,8 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name: "Returns error for a step with no data, as Report.Decode does",
-			results: engine.Results{
-				"empty-task": &engine.Result{Data: nil},
+			results: map[string]*orchestrator.Result{
+				"empty-task": {Data: nil},
 			},
 			lookupName: "empty-task",
 			target:     &osapi.HostnameEntry{},
@@ -168,7 +167,7 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name:       "Returns error for missing result",
-			results:    engine.Results{},
+			results:    map[string]*orchestrator.Result{},
 			lookupName: "nonexistent",
 			target:     &osapi.HostnameEntry{},
 			validateFunc: func(err error) {
@@ -178,11 +177,11 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name: "Decodes command error from host results",
-			results: engine.Results{
-				"run-cmd": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"run-cmd": {
 					Changed: true,
 					Data:    map[string]any{"results": []any{}},
-					HostResults: []engine.HostResult{
+					HostResults: []orchestrator.HostResult{
 						{
 							Hostname: "web-01",
 							Error:    "exec failed",
@@ -201,11 +200,11 @@ func (s *ResultPublicTestSuite) TestDecode() {
 			target:     &osapi.CommandResult{},
 			validateFunc: func(decodeErr error) {
 				s.NoError(decodeErr)
-				r := orchestrator.NewResults(engine.Results{
-					"run-cmd": &engine.Result{
+				r := orchestrator.NewResults(map[string]*orchestrator.Result{
+					"run-cmd": {
 						Changed: true,
 						Data:    map[string]any{"results": []any{}},
-						HostResults: []engine.HostResult{
+						HostResults: []orchestrator.HostResult{
 							{
 								Hostname: "web-01",
 								Error:    "exec failed",
@@ -230,8 +229,8 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name: "Returns error when unmarshal fails",
-			results: engine.Results{
-				"bad-task": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"bad-task": {
 					Data: map[string]any{"hostname": 12345},
 				},
 			},
@@ -244,8 +243,8 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name: "Returns error when marshal fails",
-			results: engine.Results{
-				"bad-marshal": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"bad-marshal": {
 					Data: map[string]any{"fn": func() {}},
 				},
 			},
@@ -258,9 +257,9 @@ func (s *ResultPublicTestSuite) TestDecode() {
 		},
 		{
 			name: "a result with two hosts is refused, and no host stands in for the others",
-			results: engine.Results{
-				"run-uptime": &engine.Result{
-					HostResults: []engine.HostResult{
+			results: map[string]*orchestrator.Result{
+				"run-uptime": {
+					HostResults: []orchestrator.HostResult{
 						{Hostname: "web-01", Data: map[string]any{"stdout": "one"}},
 						{Hostname: "web-02", Data: map[string]any{"stdout": "two"}},
 					},
@@ -286,11 +285,11 @@ func (s *ResultPublicTestSuite) TestDecode() {
 
 func (s *ResultPublicTestSuite) TestReportHostResults() {
 	report := &orchestrator.Report{
-		Tasks: []engine.TaskResult{
+		Tasks: []orchestrator.TaskResult{
 			{Name: "health-check"},
 			{
 				Name: "list-interface",
-				HostResults: []engine.HostResult{
+				HostResults: []orchestrator.HostResult{
 					{Hostname: "web-01", Status: "ok", Data: map[string]any{"name": "eth0"}},
 					{Hostname: "web-01", Status: "ok", Data: map[string]any{"name": "lo"}},
 				},
@@ -339,10 +338,41 @@ func (s *ResultPublicTestSuite) TestReportHostResults() {
 	}
 }
 
+func (s *ResultPublicTestSuite) TestStructToMap() {
+	tests := []struct {
+		name         string
+		v            any
+		validateFunc func(map[string]any, error)
+	}{
+		{
+			name: "Uses the JSON tags of the struct",
+			v:    osapi.HostnameEntry{Hostname: "web-01"},
+			validateFunc: func(m map[string]any, err error) {
+				s.Require().NoError(err)
+				s.Equal("web-01", m["hostname"])
+			},
+		},
+		{
+			name: "Returns the error of a value that is not a JSON object",
+			v:    "web-01",
+			validateFunc: func(m map[string]any, err error) {
+				s.ErrorContains(err, "decode string:")
+				s.Nil(m)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			tc.validateFunc(orchestrator.StructToMap(tc.v))
+		})
+	}
+}
+
 func (s *ResultPublicTestSuite) TestReportSummary() {
 	tests := []struct {
 		name         string
-		tasks        []engine.TaskResult
+		tasks        []orchestrator.TaskResult
 		validateFunc func(string)
 	}{
 		{
@@ -354,9 +384,9 @@ func (s *ResultPublicTestSuite) TestReportSummary() {
 		},
 		{
 			name: "All changed",
-			tasks: []engine.TaskResult{
-				{Name: "a", Status: engine.StatusChanged},
-				{Name: "b", Status: engine.StatusChanged},
+			tasks: []orchestrator.TaskResult{
+				{Name: "a", Status: orchestrator.TaskStatusChanged},
+				{Name: "b", Status: orchestrator.TaskStatusChanged},
 			},
 			validateFunc: func(summary string) {
 				s.Equal("2 tasks, 2 changed", summary)
@@ -364,8 +394,8 @@ func (s *ResultPublicTestSuite) TestReportSummary() {
 		},
 		{
 			name: "All unchanged",
-			tasks: []engine.TaskResult{
-				{Name: "a", Status: engine.StatusUnchanged},
+			tasks: []orchestrator.TaskResult{
+				{Name: "a", Status: orchestrator.TaskStatusUnchanged},
 			},
 			validateFunc: func(summary string) {
 				s.Equal("1 tasks, 1 unchanged", summary)
@@ -373,11 +403,11 @@ func (s *ResultPublicTestSuite) TestReportSummary() {
 		},
 		{
 			name: "Mixed statuses",
-			tasks: []engine.TaskResult{
-				{Name: "a", Status: engine.StatusChanged},
-				{Name: "b", Status: engine.StatusUnchanged},
-				{Name: "c", Status: engine.StatusSkipped},
-				{Name: "d", Status: engine.StatusFailed},
+			tasks: []orchestrator.TaskResult{
+				{Name: "a", Status: orchestrator.TaskStatusChanged},
+				{Name: "b", Status: orchestrator.TaskStatusUnchanged},
+				{Name: "c", Status: orchestrator.TaskStatusSkipped},
+				{Name: "d", Status: orchestrator.TaskStatusFailed},
 			},
 			validateFunc: func(summary string) {
 				s.Equal("4 tasks, 1 changed, 1 unchanged, 1 skipped, 1 failed", summary)
@@ -385,8 +415,8 @@ func (s *ResultPublicTestSuite) TestReportSummary() {
 		},
 		{
 			name: "Skipped only",
-			tasks: []engine.TaskResult{
-				{Name: "a", Status: engine.StatusSkipped},
+			tasks: []orchestrator.TaskResult{
+				{Name: "a", Status: orchestrator.TaskStatusSkipped},
 			},
 			validateFunc: func(summary string) {
 				s.Equal("1 tasks, 1 skipped", summary)
@@ -394,8 +424,8 @@ func (s *ResultPublicTestSuite) TestReportSummary() {
 		},
 		{
 			name: "Failed only",
-			tasks: []engine.TaskResult{
-				{Name: "a", Status: engine.StatusFailed},
+			tasks: []orchestrator.TaskResult{
+				{Name: "a", Status: orchestrator.TaskStatusFailed},
 			},
 			validateFunc: func(summary string) {
 				s.Equal("1 tasks, 1 failed", summary)
@@ -418,16 +448,16 @@ func (s *ResultPublicTestSuite) TestReportSummary() {
 func (s *ResultPublicTestSuite) TestStatus() {
 	tests := []struct {
 		name         string
-		results      engine.Results
+		results      map[string]*orchestrator.Result
 		lookupName   string
 		validateFunc func(orchestrator.TaskStatus)
 	}{
 		{
 			name: "Returns TaskStatusChanged for changed result",
-			results: engine.Results{
-				"step-a": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"step-a": {
 					Changed: true,
-					Status:  engine.StatusChanged,
+					Status:  orchestrator.TaskStatusChanged,
 				},
 			},
 			lookupName: "step-a",
@@ -437,10 +467,10 @@ func (s *ResultPublicTestSuite) TestStatus() {
 		},
 		{
 			name: "Returns TaskStatusUnchanged for unchanged result",
-			results: engine.Results{
-				"step-a": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"step-a": {
 					Changed: false,
-					Status:  engine.StatusUnchanged,
+					Status:  orchestrator.TaskStatusUnchanged,
 				},
 			},
 			lookupName: "step-a",
@@ -450,9 +480,9 @@ func (s *ResultPublicTestSuite) TestStatus() {
 		},
 		{
 			name: "Returns TaskStatusSkipped for skipped result",
-			results: engine.Results{
-				"step-a": &engine.Result{
-					Status: engine.StatusSkipped,
+			results: map[string]*orchestrator.Result{
+				"step-a": {
+					Status: orchestrator.TaskStatusSkipped,
 				},
 			},
 			lookupName: "step-a",
@@ -462,9 +492,9 @@ func (s *ResultPublicTestSuite) TestStatus() {
 		},
 		{
 			name: "Returns TaskStatusFailed for failed result",
-			results: engine.Results{
-				"step-a": &engine.Result{
-					Status: engine.StatusFailed,
+			results: map[string]*orchestrator.Result{
+				"step-a": {
+					Status: orchestrator.TaskStatusFailed,
 				},
 			},
 			lookupName: "step-a",
@@ -474,18 +504,16 @@ func (s *ResultPublicTestSuite) TestStatus() {
 		},
 		{
 			name:       "Returns TaskStatusUnknown for missing result",
-			results:    engine.Results{},
+			results:    map[string]*orchestrator.Result{},
 			lookupName: "nonexistent",
 			validateFunc: func(status orchestrator.TaskStatus) {
 				s.Equal(orchestrator.TaskStatusUnknown, status)
 			},
 		},
 		{
-			name: "Returns TaskStatusUnknown for unrecognized SDK status",
-			results: engine.Results{
-				"step-a": &engine.Result{
-					Status: engine.Status("unknown-status"),
-				},
+			name: "Returns TaskStatusUnknown for a result with no status",
+			results: map[string]*orchestrator.Result{
+				"step-a": {},
 			},
 			lookupName: "step-a",
 			validateFunc: func(status orchestrator.TaskStatus) {
@@ -505,14 +533,14 @@ func (s *ResultPublicTestSuite) TestStatus() {
 func (s *ResultPublicTestSuite) TestChanged() {
 	tests := []struct {
 		name         string
-		results      engine.Results
+		results      map[string]*orchestrator.Result
 		lookupName   string
 		validateFunc func(bool)
 	}{
 		{
 			name: "Returns true when step reported changes",
-			results: engine.Results{
-				"deploy": &engine.Result{Changed: true, Status: engine.StatusChanged},
+			results: map[string]*orchestrator.Result{
+				"deploy": {Changed: true, Status: orchestrator.TaskStatusChanged},
 			},
 			lookupName: "deploy",
 			validateFunc: func(changed bool) {
@@ -521,8 +549,8 @@ func (s *ResultPublicTestSuite) TestChanged() {
 		},
 		{
 			name: "Returns false when step did not report changes",
-			results: engine.Results{
-				"deploy": &engine.Result{Changed: false, Status: engine.StatusUnchanged},
+			results: map[string]*orchestrator.Result{
+				"deploy": {Changed: false, Status: orchestrator.TaskStatusUnchanged},
 			},
 			lookupName: "deploy",
 			validateFunc: func(changed bool) {
@@ -531,7 +559,7 @@ func (s *ResultPublicTestSuite) TestChanged() {
 		},
 		{
 			name:       "Returns false when step not found",
-			results:    engine.Results{},
+			results:    map[string]*orchestrator.Result{},
 			lookupName: "nonexistent",
 			validateFunc: func(changed bool) {
 				s.False(changed)
@@ -550,17 +578,17 @@ func (s *ResultPublicTestSuite) TestChanged() {
 func (s *ResultPublicTestSuite) TestHostResults() {
 	tests := []struct {
 		name         string
-		results      engine.Results
+		results      map[string]*orchestrator.Result
 		lookupName   string
 		validateFunc func([]orchestrator.HostResult)
 	}{
 		{
 			name: "Returns per-host results",
-			results: engine.Results{
-				"deploy": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"deploy": {
 					Changed: true,
-					Status:  engine.StatusChanged,
-					HostResults: []engine.HostResult{
+					Status:  orchestrator.TaskStatusChanged,
+					HostResults: []orchestrator.HostResult{
 						{
 							Hostname: "web-01",
 							Changed:  true,
@@ -588,7 +616,7 @@ func (s *ResultPublicTestSuite) TestHostResults() {
 		},
 		{
 			name:       "Returns nil for missing step",
-			results:    engine.Results{},
+			results:    map[string]*orchestrator.Result{},
 			lookupName: "nonexistent",
 			validateFunc: func(hrs []orchestrator.HostResult) {
 				s.Nil(hrs)
@@ -596,10 +624,10 @@ func (s *ResultPublicTestSuite) TestHostResults() {
 		},
 		{
 			name: "Returns nil for unicast result",
-			results: engine.Results{
-				"get-host": &engine.Result{
+			results: map[string]*orchestrator.Result{
+				"get-host": {
 					Changed: false,
-					Status:  engine.StatusUnchanged,
+					Status:  orchestrator.TaskStatusUnchanged,
 				},
 			},
 			lookupName: "get-host",
@@ -609,9 +637,9 @@ func (s *ResultPublicTestSuite) TestHostResults() {
 		},
 		{
 			name: "with status fields",
-			results: engine.Results{
-				"deploy": &engine.Result{
-					HostResults: []engine.HostResult{
+			results: map[string]*orchestrator.Result{
+				"deploy": {
+					HostResults: []orchestrator.HostResult{
 						{Hostname: "web-01", Status: "ok", Changed: true},
 						{Hostname: "web-02", Status: "skipped", Error: "unsupported"},
 						{Hostname: "web-03", Status: "failed", Error: "permission denied"},
@@ -704,17 +732,17 @@ func (s *ResultPublicTestSuite) TestHostResultDecode() {
 func (s *ResultPublicTestSuite) TestReportDecode() {
 	tests := []struct {
 		name         string
-		tasks        []engine.TaskResult
+		tasks        []orchestrator.TaskResult
 		lookupName   string
 		target       any
 		validateFunc func(osapi.CommandResult, error)
 	}{
 		{
 			name: "Decodes task result from report",
-			tasks: []engine.TaskResult{
+			tasks: []orchestrator.TaskResult{
 				{
 					Name:    "run-cmd",
-					Status:  engine.StatusChanged,
+					Status:  orchestrator.TaskStatusChanged,
 					Changed: true,
 					Data: map[string]any{
 						"stdout":    "hello",
@@ -731,13 +759,13 @@ func (s *ResultPublicTestSuite) TestReportDecode() {
 		},
 		{
 			name: "Decodes from host results when present",
-			tasks: []engine.TaskResult{
+			tasks: []orchestrator.TaskResult{
 				{
 					Name:    "run-cmd",
-					Status:  engine.StatusChanged,
+					Status:  orchestrator.TaskStatusChanged,
 					Changed: true,
 					Data:    map[string]any{"results": []any{}},
-					HostResults: []engine.HostResult{
+					HostResults: []orchestrator.HostResult{
 						{
 							Hostname: "web-01",
 							Data: map[string]any{
@@ -757,11 +785,11 @@ func (s *ResultPublicTestSuite) TestReportDecode() {
 		},
 		{
 			name: "Returns error when more than one host answered",
-			tasks: []engine.TaskResult{
+			tasks: []orchestrator.TaskResult{
 				{
 					Name:   "run-cmd",
-					Status: engine.StatusChanged,
-					HostResults: []engine.HostResult{
+					Status: orchestrator.TaskStatusChanged,
+					HostResults: []orchestrator.HostResult{
 						{Hostname: "web-01", Data: map[string]any{"stdout": "one"}},
 						{Hostname: "web-02", Data: map[string]any{"stdout": "two"}},
 					},
@@ -774,7 +802,7 @@ func (s *ResultPublicTestSuite) TestReportDecode() {
 		},
 		{
 			name:       "Returns error for missing task",
-			tasks:      []engine.TaskResult{},
+			tasks:      []orchestrator.TaskResult{},
 			lookupName: "nonexistent",
 			validateFunc: func(_ osapi.CommandResult, err error) {
 				s.Require().Error(err)
@@ -783,10 +811,10 @@ func (s *ResultPublicTestSuite) TestReportDecode() {
 		},
 		{
 			name: "Returns error for nil data",
-			tasks: []engine.TaskResult{
+			tasks: []orchestrator.TaskResult{
 				{
 					Name:   "no-data",
-					Status: engine.StatusSkipped,
+					Status: orchestrator.TaskStatusSkipped,
 				},
 			},
 			lookupName: "no-data",
@@ -797,10 +825,10 @@ func (s *ResultPublicTestSuite) TestReportDecode() {
 		},
 		{
 			name: "Returns error when marshal fails",
-			tasks: []engine.TaskResult{
+			tasks: []orchestrator.TaskResult{
 				{
 					Name:   "bad-marshal",
-					Status: engine.StatusChanged,
+					Status: orchestrator.TaskStatusChanged,
 					Data:   map[string]any{"fn": func() {}},
 				},
 			},
@@ -812,10 +840,10 @@ func (s *ResultPublicTestSuite) TestReportDecode() {
 		},
 		{
 			name: "Returns error when decode target is invalid",
-			tasks: []engine.TaskResult{
+			tasks: []orchestrator.TaskResult{
 				{
 					Name:   "bad-decode",
-					Status: engine.StatusChanged,
+					Status: orchestrator.TaskStatusChanged,
 					Data:   map[string]any{"stdout": "hello"},
 				},
 			},

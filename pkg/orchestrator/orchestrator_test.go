@@ -79,9 +79,18 @@ func (s *OrchestratorTestSuite) TestNextOpName() {
 				s.Equal("run-uptime-2", got)
 			},
 		},
+		{
+			name:   "Name of a step that Named set is skipped",
+			prefix: "get-load",
+			validateFunc: func(got string) {
+				s.Equal("get-load-3", got)
+			},
+		},
 	}
 
-	o := &Orchestrator{nameCount: make(map[string]int)}
+	o := New("http://127.0.0.1:0", "test-token")
+	o.HealthCheck().Named("get-load")
+	o.HealthCheck().Named("get-load-2")
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
@@ -130,7 +139,7 @@ func (s *OrchestratorTestSuite) TestRun() {
 				s.Contains(err.Error(), `step "health-check"`)
 				s.Require().NotNil(report)
 				s.Require().Len(report.Tasks, 1)
-				s.Equal(engine.StatusFailed, report.Tasks[0].Status)
+				s.Equal(TaskStatusFailed, report.Tasks[0].Status)
 			},
 		},
 		{

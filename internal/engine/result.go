@@ -21,22 +21,13 @@
 // Package engine provides DAG-based task orchestration primitives.
 package engine
 
-import (
-	"fmt"
-	"strings"
-	"time"
-)
+import "time"
 
 // Status represents the outcome of a task execution.
 type Status string
 
 // Task execution statuses.
 const (
-	// StatusPending and StatusRunning are reserved for future
-	// streaming status support. The runner does not currently
-	// assign these, tasks go directly to a terminal status.
-	StatusPending   Status = "pending"
-	StatusRunning   Status = "running"
 	StatusChanged   Status = "changed"
 	StatusUnchanged Status = "unchanged"
 	StatusSkipped   Status = "skipped"
@@ -49,12 +40,11 @@ const (
 // as an exit_code of 0 or an empty stdout. To read a field whatever its
 // value, Decode the row into the SDK's type.
 type HostResult struct {
-	Hostname    string
-	Status      string
-	Changed     bool
-	Error       string
-	Data        map[string]any
-	JobDuration time.Duration
+	Hostname string
+	Status   string
+	Changed  bool
+	Error    string
+	Data     map[string]any
 }
 
 // Result is the outcome of a single task execution.
@@ -108,44 +98,4 @@ type PlanSummary struct {
 type Report struct {
 	Tasks    []TaskResult
 	Duration time.Duration
-}
-
-// Summary returns a human-readable summary of the report.
-func (r *Report) Summary() string {
-	var changed, unchanged, skipped, failed int
-
-	for _, t := range r.Tasks {
-		switch t.Status {
-		case StatusChanged:
-			changed++
-		case StatusUnchanged:
-			unchanged++
-		case StatusSkipped:
-			skipped++
-		case StatusFailed:
-			failed++
-		}
-	}
-
-	parts := []string{
-		fmt.Sprintf("%d tasks", len(r.Tasks)),
-	}
-
-	if changed > 0 {
-		parts = append(parts, fmt.Sprintf("%d changed", changed))
-	}
-
-	if unchanged > 0 {
-		parts = append(parts, fmt.Sprintf("%d unchanged", unchanged))
-	}
-
-	if skipped > 0 {
-		parts = append(parts, fmt.Sprintf("%d skipped", skipped))
-	}
-
-	if failed > 0 {
-		parts = append(parts, fmt.Sprintf("%d failed", failed))
-	}
-
-	return strings.Join(parts, ", ")
 }

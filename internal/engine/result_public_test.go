@@ -22,7 +22,6 @@ package engine_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/suite"
 
@@ -35,76 +34,6 @@ type ResultPublicTestSuite struct {
 
 func TestResultPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ResultPublicTestSuite))
-}
-
-func (s *ResultPublicTestSuite) TestReportSummary() {
-	tests := []struct {
-		name         string
-		tasks        []engine.TaskResult
-		validateFunc func(string)
-	}{
-		{
-			name: "mixed results",
-			tasks: []engine.TaskResult{
-				{
-					Name:     "a",
-					Status:   engine.StatusChanged,
-					Changed:  true,
-					Duration: time.Second,
-				},
-				{
-					Name:     "b",
-					Status:   engine.StatusUnchanged,
-					Changed:  false,
-					Duration: 2 * time.Second,
-				},
-				{Name: "c", Status: engine.StatusSkipped, Changed: false, Duration: 0},
-				{
-					Name:     "d",
-					Status:   engine.StatusChanged,
-					Changed:  true,
-					Duration: 500 * time.Millisecond,
-				},
-			},
-			validateFunc: func(summary string) {
-				s.Contains(summary, "4 tasks")
-				s.Contains(summary, "2 changed")
-				s.Contains(summary, "1 unchanged")
-				s.Contains(summary, "1 skipped")
-			},
-		},
-		{
-			name: "all statuses including failed",
-			tasks: []engine.TaskResult{
-				{Name: "a", Status: engine.StatusChanged, Changed: true},
-				{Name: "b", Status: engine.StatusUnchanged},
-				{Name: "c", Status: engine.StatusSkipped},
-				{Name: "d", Status: engine.StatusFailed},
-			},
-			validateFunc: func(summary string) {
-				s.Contains(summary, "4 tasks")
-				s.Contains(summary, "1 changed")
-				s.Contains(summary, "1 unchanged")
-				s.Contains(summary, "1 skipped")
-				s.Contains(summary, "1 failed")
-			},
-		},
-		{
-			name:  "empty report",
-			tasks: nil,
-			validateFunc: func(summary string) {
-				s.Contains(summary, "0 tasks")
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			report := engine.Report{Tasks: tt.tasks}
-
-			tt.validateFunc(report.Summary())
-		})
-	}
 }
 
 func (s *ResultPublicTestSuite) TestResultStatusField() {

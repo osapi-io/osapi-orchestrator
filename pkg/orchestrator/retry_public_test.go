@@ -24,10 +24,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/http/httptest"
-	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
@@ -49,10 +48,8 @@ func (s *RetryPublicTestSuite) TestRetry() {
 		name   string
 		status int
 		build  func(o *orchestrator.Orchestrator)
-		// defaults, when set, are the backoff defaults for the row.
-		defaults [2]time.Duration
 		// validateFunc gets the error of Run and the time of each call
-		// to the server.
+		// to the controller.
 		validateFunc func(err error, times []time.Time)
 	}{
 		{
@@ -113,52 +110,42 @@ func (s *RetryPublicTestSuite) TestRetry() {
 			},
 		},
 		{
-			name:     "Retry waits between attempts with no backoff set",
-			status:   http.StatusTooManyRequests,
-			build:    func(o *orchestrator.Orchestrator) { o.HostnameGet("_any").Retry(2) },
-			defaults: [2]time.Duration{40 * time.Millisecond, time.Second},
+			name:   "Retry waits 1s, then 2s, with no backoff set",
+			status: http.StatusTooManyRequests,
+			build:  func(o *orchestrator.Orchestrator) { o.HostnameGet("_any").Retry(2) },
 			validateFunc: func(err error, times []time.Time) {
 				s.Error(err)
 				s.Require().Len(times, 3)
-				// The jitter keeps at least half of each delay: 20ms, then 40ms.
-				s.GreaterOrEqual(times[1].Sub(times[0]), 20*time.Millisecond)
-				s.GreaterOrEqual(times[2].Sub(times[1]), 40*time.Millisecond)
+				// The jitter keeps at least half of each delay.
+				first, second := times[1].Sub(times[0]), times[2].Sub(times[1])
+				s.GreaterOrEqual(first, 500*time.Millisecond)
+				s.LessOrEqual(first, time.Second)
+				s.GreaterOrEqual(second, time.Second)
+				s.LessOrEqual(second, 2*time.Second)
 			},
 		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.defaults[0] > 0 {
-				restore := orchestrator.SetRetryDefaultsForTest(tt.defaults[0], tt.defaults[1])
-				defer restore()
-			}
+			// The clock of the bubble is fake, so the backoff takes no time.
+			synctest.Test(s.T(), func(*testing.T) {
+				var times []time.Time
 
-			var (
-				mu    sync.Mutex
-				times []time.Time
-			)
-			server := httptest.NewServer(http.HandlerFunc(func(
-				w http.ResponseWriter,
-				_ *http.Request,
-			) {
-				mu.Lock()
-				times = append(times, time.Now())
-				mu.Unlock()
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tt.status)
-				_, _ = w.Write([]byte(`{"error":"no"}`))
-			}))
-			defer server.Close()
+				o := orchestrator.New("http://controller.example.com", "token",
+					orchestrator.WithClientOptions(osapi.WithHTTPTransport(
+						roundTripFunc(func(r *http.Request) (*http.Response, error) {
+							times = append(times, time.Now())
 
-			o := orchestrator.New(server.URL, "token")
-			tt.build(o)
+							return answer(r, tt.status, `{"error":"no"}`), nil
+						}),
+					)),
+				)
+				tt.build(o)
 
-			_, err := o.Run(context.Background())
-
-			mu.Lock()
-			defer mu.Unlock()
-			tt.validateFunc(err, times)
+				_, err := o.Run(context.Background())
+				tt.validateFunc(err, times)
+			})
 		})
 	}
 }
@@ -235,7 +222,7 @@ func (s *RetryPublicTestSuite) TestPlanOptions() {
 
 				for _, tr := range report.Tasks {
 					if tr.Name == "fail" {
-						s.Equal(orchestrator.HostStatusFailed, string(tr.Status))
+						s.Equal(orchestrator.TaskStatusFailed, tr.Status)
 					}
 				}
 			},
@@ -265,13 +252,15 @@ func (s *RetryPublicTestSuite) TestPlanOptions() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var runs atomic.Int32
+			synctest.Test(s.T(), func(*testing.T) {
+				var runs atomic.Int32
 
-			o := orchestrator.New("http://127.0.0.1:0", "token", tt.opts...)
-			tt.build(o, &runs)
+				o := orchestrator.New("http://127.0.0.1:0", "token", tt.opts...)
+				tt.build(o, &runs)
 
-			report, err := o.Run(context.Background())
-			tt.validateFunc(report, err, runs.Load())
+				report, err := o.Run(context.Background())
+				tt.validateFunc(report, err, runs.Load())
+			})
 		})
 	}
 }

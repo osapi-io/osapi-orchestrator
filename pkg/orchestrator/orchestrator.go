@@ -27,6 +27,7 @@ package orchestrator
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 
@@ -44,7 +45,7 @@ func New(
 		o(cfg)
 	}
 
-	client := osapi.New(url, token)
+	client := osapi.New(url, token, cfg.clientOpts...)
 	r := newLipglossRenderer()
 	r.verbose = cfg.verbose
 	planOpts := []engine.PlanOption{engine.WithHooks(rendererHooks(r))}
@@ -80,10 +81,7 @@ func (o *Orchestrator) Run(
 		return nil, err
 	}
 
-	return &Report{
-		Tasks:    sdkReport.Tasks,
-		Duration: sdkReport.Duration,
-	}, err
+	return toReport(sdkReport), err
 }
 
 // TaskFunc creates a custom step that receives the OSAPI client and
@@ -92,7 +90,7 @@ func (o *Orchestrator) Run(
 // to the SDK for calling any API endpoint.
 func (o *Orchestrator) TaskFunc(
 	name string,
-	fn func(ctx context.Context, c *osapi.Client, r Results) (*engine.Result, error),
+	fn func(ctx context.Context, c *osapi.Client, r Results) (*Result, error),
 ) *Step {
 	task := o.plan.TaskFuncWithResults(
 		name,
@@ -101,7 +99,9 @@ func (o *Orchestrator) TaskFunc(
 			c *osapi.Client,
 			results engine.Results,
 		) (*engine.Result, error) {
-			return fn(ctx, c, Results{results: results})
+			result, err := fn(ctx, c, Results{results: results})
+
+			return toEngineResult(result), err
 		},
 	)
 
@@ -123,10 +123,7 @@ func rendererHooks(
 		AfterPlan: func(
 			report *engine.Report,
 		) {
-			r.PlanDone(&Report{
-				Tasks:    report.Tasks,
-				Duration: report.Duration,
-			})
+			r.PlanDone(toReport(report))
 		},
 		BeforeLevel: func(
 			level int,
@@ -183,14 +180,23 @@ func rendererHooks(
 }
 
 // nextOpName generates a human-readable task name from a prefix.
-// Appends a counter suffix on collision (e.g. "get-hostname-2").
+// Appends a counter suffix on collision (e.g. "get-hostname-2"), and
+// skips a name that a step of the plan already has, such as one from Named.
 func (o *Orchestrator) nextOpName(
 	prefix string,
 ) string {
-	o.nameCount[prefix]++
-	if o.nameCount[prefix] > 1 {
-		return fmt.Sprintf("%s-%d", prefix, o.nameCount[prefix])
-	}
+	for {
+		o.nameCount[prefix]++
 
-	return prefix
+		name := prefix
+		if n := o.nameCount[prefix]; n > 1 {
+			name = fmt.Sprintf("%s-%d", prefix, n)
+		}
+
+		if !slices.ContainsFunc(o.plan.Tasks(), func(t *engine.Task) bool {
+			return t.Name() == name
+		}) {
+			return name
+		}
+	}
 }

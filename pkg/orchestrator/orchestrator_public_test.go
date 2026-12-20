@@ -22,14 +22,15 @@ package orchestrator_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/osapi-orchestrator/internal/engine"
 	"github.com/osapi-io/osapi-orchestrator/pkg/orchestrator"
 )
 
@@ -76,6 +77,8 @@ func (s *OrchestratorPublicTestSuite) TestNew() {
 }
 
 func (s *OrchestratorPublicTestSuite) TestRun() {
+	errTask := errors.New("disk full")
+
 	tests := []struct {
 		name         string
 		setupFunc    func(o *orchestrator.Orchestrator)
@@ -102,10 +105,19 @@ func (s *OrchestratorPublicTestSuite) TestRun() {
 						_ context.Context,
 						_ *osapi.Client,
 						_ orchestrator.Results,
-					) (*engine.Result, error) {
-						return &engine.Result{
-							Changed: true,
-							Data:    map[string]any{"key": "val"},
+					) (*orchestrator.Result, error) {
+						return &orchestrator.Result{
+							JobID:       "job-1",
+							Changed:     true,
+							Data:        map[string]any{"key": "val"},
+							JobDuration: time.Second,
+							HostResults: []orchestrator.HostResult{
+								{
+									Hostname: "web-01",
+									Status:   orchestrator.HostStatusOk,
+									Changed:  true,
+								},
+							},
 						}, nil
 					},
 				)
@@ -115,9 +127,70 @@ func (s *OrchestratorPublicTestSuite) TestRun() {
 				err error,
 			) {
 				s.Require().NoError(err)
-				s.Len(report.Tasks, 1)
-				s.Equal("custom", report.Tasks[0].Name)
-				s.True(report.Tasks[0].Changed)
+				s.Require().Len(report.Tasks, 1)
+
+				task := report.Tasks[0]
+				s.Positive(task.Duration)
+				task.Duration = 0
+				s.Equal(orchestrator.TaskResult{
+					JobID:       "job-1",
+					Name:        "custom",
+					Status:      orchestrator.TaskStatusChanged,
+					Changed:     true,
+					Data:        map[string]any{"key": "val"},
+					JobDuration: time.Second,
+					HostResults: []orchestrator.HostResult{
+						{Hostname: "web-01", Status: orchestrator.HostStatusOk, Changed: true},
+					},
+				}, task)
+			},
+		},
+		{
+			name: "TaskFunc error is the error of its task",
+			setupFunc: func(o *orchestrator.Orchestrator) {
+				o.TaskFunc(
+					"custom",
+					func(
+						_ context.Context,
+						_ *osapi.Client,
+						_ orchestrator.Results,
+					) (*orchestrator.Result, error) {
+						return nil, errTask
+					},
+				)
+			},
+			validateFunc: func(
+				report *orchestrator.Report,
+				err error,
+			) {
+				s.Require().ErrorIs(err, errTask)
+				s.Require().Len(report.Tasks, 1)
+				s.Equal(orchestrator.TaskStatusFailed, report.Tasks[0].Status)
+				s.ErrorIs(report.Tasks[0].Error, errTask)
+			},
+		},
+		{
+			name: "TaskFunc with no result and no error fails",
+			setupFunc: func(o *orchestrator.Orchestrator) {
+				o.TaskFunc(
+					"custom",
+					func(
+						_ context.Context,
+						_ *osapi.Client,
+						_ orchestrator.Results,
+					) (*orchestrator.Result, error) {
+						return nil, nil
+					},
+				)
+			},
+			validateFunc: func(
+				report *orchestrator.Report,
+				err error,
+			) {
+				s.Require().ErrorContains(err, "returned no result")
+				s.Require().Len(report.Tasks, 1)
+				s.Equal(orchestrator.TaskStatusFailed, report.Tasks[0].Status)
+				s.ErrorContains(report.Tasks[0].Error, "returned no result")
 			},
 		},
 	}
@@ -169,9 +242,9 @@ func (s *OrchestratorPublicTestSuite) TestTaskFunc() {
 					_ context.Context,
 					_ *osapi.Client,
 					_ orchestrator.Results,
-				) (*engine.Result, error) {
+				) (*orchestrator.Result, error) {
 					called = true
-					return &engine.Result{Changed: true}, nil
+					return &orchestrator.Result{Changed: true}, nil
 				},
 			)
 

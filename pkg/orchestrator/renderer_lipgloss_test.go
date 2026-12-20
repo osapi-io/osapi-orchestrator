@@ -111,9 +111,9 @@ func (s *RendererLipglossTestSuite) TestPlanDone() {
 			name: "Renders completion summary with counts and duration",
 			setupFunc: func(r *lipglossRenderer) {
 				r.PlanDone(&Report{
-					Tasks: []engine.TaskResult{
-						{Name: "a", Status: engine.StatusChanged, Changed: true},
-						{Name: "b", Status: engine.StatusUnchanged},
+					Tasks: []TaskResult{
+						{Name: "a", Status: TaskStatusChanged, Changed: true},
+						{Name: "b", Status: TaskStatusUnchanged},
 					},
 					Duration: 287 * time.Millisecond,
 				})
@@ -543,6 +543,20 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 			},
 		},
 		{
+			name: "Host with status timeout and no error is not ok",
+			result: engine.TaskResult{
+				Name:   "broadcast-timeout",
+				Status: engine.StatusFailed,
+				HostResults: []engine.HostResult{
+					{Hostname: "db-01", Status: "timeout"},
+				},
+			},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[db-01]", "timeout\n")
+				s.containsNone(output, "ok")
+			},
+		},
+		{
 			name: "Host with empty status but error falls back to error prefix",
 			result: engine.TaskResult{
 				Name:   "broadcast-legacy",
@@ -568,8 +582,7 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				},
 				HostResults: []engine.HostResult{
 					{
-						Hostname:    "nerd",
-						JobDuration: 2 * time.Millisecond,
+						Hostname: "nerd",
 						Data: map[string]any{
 							"hostname": "nerd",
 						},
@@ -577,7 +590,7 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 				},
 			},
 			validateFunc: func(output string) {
-				s.containsAll(output, "[nerd]", "(job: 2ms)")
+				s.Contains(output, "[nerd]")
 				// Inline data is suppressed when per-host results
 				// are present, the per-host section already shows it.
 				s.NotContains(

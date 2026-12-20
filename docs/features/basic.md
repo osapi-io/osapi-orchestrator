@@ -17,6 +17,22 @@ report, err := o.Run(ctx)
 `.After()` connects the steps into a directed acyclic graph. The orchestrator
 finds the order of the dependencies and runs the steps one level at a time.
 
+## Client options
+
+`New` makes the SDK client that each step and `Discover` use.
+`WithClientOptions` passes options of the SDK to it. Use it to set the HTTP
+transport or the logger of the client:
+
+```go
+o := orchestrator.New(
+    url,
+    token,
+    orchestrator.WithClientOptions(osapi.WithHTTPTransport(transport)),
+)
+```
+
+A test can give a transport that answers with no controller.
+
 ## Example
 
 Refer to
