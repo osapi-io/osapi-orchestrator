@@ -543,6 +543,20 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 			},
 		},
 		{
+			name: "Host with status timeout and no error is not ok",
+			result: engine.TaskResult{
+				Name:   "broadcast-timeout",
+				Status: engine.StatusFailed,
+				HostResults: []engine.HostResult{
+					{Hostname: "db-01", Status: "timeout"},
+				},
+			},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[db-01]", "timeout\n")
+				s.containsNone(output, "ok")
+			},
+		},
+		{
 			name: "Host with empty status but error falls back to error prefix",
 			result: engine.TaskResult{
 				Name:   "broadcast-legacy",
