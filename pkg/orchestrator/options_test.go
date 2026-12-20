@@ -103,9 +103,6 @@ func (s *OptionsTestSuite) TestEnginePolicy() {
 		},
 	}
 
-	restore := SetRetryDefaultsForTest(time.Second, 30*time.Second)
-	defer restore()
-
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
 			policy := enginePolicy(3, tc.opts)

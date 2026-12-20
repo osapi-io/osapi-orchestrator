@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 	"github.com/stretchr/testify/suite"
@@ -577,7 +578,9 @@ func (s *StepPublicTestSuite) TestGuardsAndFailures() {
 		{
 			name: "a step retries and then continues",
 			setup: func(o *orchestrator.Orchestrator, ran *bool) {
-				o.TaskFunc("dep", fails).Retry(1).ContinueOnError()
+				o.TaskFunc("dep", fails).
+					Retry(1, orchestrator.WithBackoff(time.Millisecond, 0)).
+					ContinueOnError()
 				o.TaskFunc("step", record(ran))
 			},
 			validateFunc: func(report *orchestrator.Report, err error, ran bool) {

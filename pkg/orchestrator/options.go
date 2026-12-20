@@ -23,6 +23,8 @@ package orchestrator
 import (
 	"time"
 
+	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
+
 	"github.com/osapi-io/osapi-orchestrator/internal/engine"
 )
 
@@ -30,9 +32,10 @@ import (
 type Option func(*config)
 
 type config struct {
-	verbose  bool
-	strategy *ErrorStrategy
-	retry    *planRetry
+	verbose    bool
+	strategy   *ErrorStrategy
+	retry      *planRetry
+	clientOpts []osapi.Option
 }
 
 // planRetry is the retry that WithRetry sets for each step of the plan.
@@ -59,6 +62,18 @@ func WithRetry(
 ) Option {
 	return func(c *config) {
 		c.retry = &planRetry{count: n, opts: opts}
+	}
+}
+
+// WithClientOptions passes options to the SDK client that New makes, which
+// each step and Discover use. osapi.WithHTTPTransport gives the client
+// another transport, such as one with a custom TLS config, or one that
+// answers in a test with no controller.
+func WithClientOptions(
+	opts ...osapi.Option,
+) Option {
+	return func(c *config) {
+		c.clientOpts = append(c.clientOpts, opts...)
 	}
 }
 
@@ -116,9 +131,8 @@ type retryConfig struct {
 }
 
 // defaultRetryInitial and defaultRetryMax are the backoff of a Retry
-// with no WithBackoff: 1s, doubling, and never above 30s. They are
-// variables so that a test can make them short.
-var (
+// with no WithBackoff: 1s, doubling, and never above 30s.
+const (
 	defaultRetryInitial = time.Second
 	defaultRetryMax     = 30 * time.Second
 )

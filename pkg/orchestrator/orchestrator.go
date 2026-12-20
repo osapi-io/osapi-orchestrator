@@ -45,7 +45,7 @@ func New(
 		o(cfg)
 	}
 
-	client := osapi.New(url, token)
+	client := osapi.New(url, token, cfg.clientOpts...)
 	r := newLipglossRenderer()
 	r.verbose = cfg.verbose
 	planOpts := []engine.PlanOption{engine.WithHooks(rendererHooks(r))}

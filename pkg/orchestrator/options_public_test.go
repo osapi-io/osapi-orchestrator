@@ -21,10 +21,14 @@
 package orchestrator_test
 
 import (
+	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/osapi-orchestrator/pkg/orchestrator"
@@ -32,6 +36,89 @@ import (
 
 type OptionsPublicTestSuite struct {
 	suite.Suite
+}
+
+// roundTripFunc is a transport that answers without a controller.
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+// RoundTrip calls f.
+func (f roundTripFunc) RoundTrip(
+	r *http.Request,
+) (*http.Response, error) {
+	return f(r)
+}
+
+// answer is the JSON response of a controller to r.
+func answer(
+	r *http.Request,
+	status int,
+	body string,
+) *http.Response {
+	return &http.Response{
+		StatusCode: status,
+		Header:     http.Header{"Content-Type": []string{"application/json"}},
+		Body:       io.NopCloser(strings.NewReader(body)),
+		Request:    r,
+	}
+}
+
+func (s *OptionsPublicTestSuite) TestWithClientOptions() {
+	tests := []struct {
+		name         string
+		run          func(o *orchestrator.Orchestrator) error
+		validateFunc func(paths []string, err error)
+	}{
+		{
+			name: "a step uses the transport",
+			run: func(o *orchestrator.Orchestrator) error {
+				o.AgentList()
+				_, err := o.Run(context.Background())
+
+				return err
+			},
+			validateFunc: func(paths []string, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{"/api/agent"}, paths)
+			},
+		},
+		{
+			name: "Discover uses the transport",
+			run: func(o *orchestrator.Orchestrator) error {
+				agents, err := o.Discover(context.Background())
+				s.Require().Len(agents, 1)
+				s.Equal("web-01", agents[0].Hostname)
+
+				return err
+			},
+			validateFunc: func(paths []string, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{"/api/agent"}, paths)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			var paths []string
+
+			o := orchestrator.New("http://controller.example.com", "test-token",
+				orchestrator.WithClientOptions(osapi.WithHTTPTransport(
+					roundTripFunc(func(r *http.Request) (*http.Response, error) {
+						paths = append(paths, r.URL.Path)
+
+						return answer(
+							r,
+							http.StatusOK,
+							`{"items":[{"hostname":"web-01"}],"total_items":1}`,
+						), nil
+					}),
+				)),
+			)
+
+			err := tc.run(o)
+			tc.validateFunc(paths, err)
+		})
+	}
 }
 
 func (s *OptionsPublicTestSuite) TestWithVerbose() {
