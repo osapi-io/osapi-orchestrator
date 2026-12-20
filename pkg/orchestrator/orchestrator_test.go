@@ -139,7 +139,7 @@ func (s *OrchestratorTestSuite) TestRun() {
 				s.Contains(err.Error(), `step "health-check"`)
 				s.Require().NotNil(report)
 				s.Require().Len(report.Tasks, 1)
-				s.Equal(engine.StatusFailed, report.Tasks[0].Status)
+				s.Equal(TaskStatusFailed, report.Tasks[0].Status)
 			},
 		},
 		{

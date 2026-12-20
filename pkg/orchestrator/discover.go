@@ -25,13 +25,7 @@ import (
 	"fmt"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
-
-	"github.com/osapi-io/osapi-orchestrator/internal/engine"
 )
-
-// fetchAgentsDecodeName is the task name used when decoding the
-// agent list result (injectable for testing).
-var fetchAgentsDecodeName = "list-agents"
 
 // Discover queries active agents and returns those matching all
 // predicates. Runs synchronously at plan-build time. With no
@@ -40,11 +34,12 @@ func (o *Orchestrator) Discover(
 	ctx context.Context,
 	predicates ...Predicate,
 ) ([]osapi.AgentInfo, error) {
-	agents, err := o.fetchAgents(ctx)
+	resp, err := o.plan.Client().Agent.List(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("discover: %w", err)
+		return nil, fmt.Errorf("discover: list agents: %w", err)
 	}
 
+	agents := resp.Data.Items
 	if len(predicates) == 0 {
 		return agents, nil
 	}
@@ -57,43 +52,6 @@ func (o *Orchestrator) Discover(
 	}
 
 	return matched, nil
-}
-
-// fetchAgents creates a temporary plan on the orchestrator's client, runs
-// AgentList, and decodes the result.
-func (o *Orchestrator) fetchAgents(
-	ctx context.Context,
-) ([]osapi.AgentInfo, error) {
-	plan := engine.NewPlan(o.plan.Client())
-
-	plan.TaskFunc(
-		"list-agents",
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*engine.Result, error) {
-			resp, err := c.Agent.List(ctx)
-			if err != nil {
-				return nil, fmt.Errorf("list agents: %w", err)
-			}
-
-			return dataResult(false, resp.Data)
-		},
-	)
-
-	sdkReport, err := plan.Run(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("run agent list: %w", err)
-	}
-
-	report := &Report{Tasks: sdkReport.Tasks, Duration: sdkReport.Duration}
-
-	var list osapi.ListAgentsResponse
-	if err := report.Decode(fetchAgentsDecodeName, &list); err != nil {
-		return nil, fmt.Errorf("decode agent list: %w", err)
-	}
-
-	return list.Items, nil
 }
 
 // GroupByFact queries agents, optionally filters by predicates,

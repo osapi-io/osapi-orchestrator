@@ -20,23 +20,25 @@
 
 package orchestrator
 
+import "github.com/osapi-io/osapi/pkg/sdk/types"
+
 // Host-level status constants returned by the API for per-host results.
 // These represent agent-side outcomes, distinct from task-level statuses
 // (TaskStatusChanged, TaskStatusSkipped, etc.) which are DAG-level.
 const (
 	// HostStatusOk indicates the operation completed successfully on the host.
-	HostStatusOk = "ok"
+	HostStatusOk = string(types.RowStatusOK)
 	// HostStatusSkipped indicates the operation is not supported on the host
 	// (e.g., a Darwin host in a Linux fleet). This is NOT an error.
-	HostStatusSkipped = "skipped"
+	HostStatusSkipped = string(types.RowStatusSkipped)
 	// HostStatusNotFound indicates a read that found no item on the host,
 	// such as a service that the host does not have. A read step of one host
 	// gets it from a 404 with the reason not_found too. This is NOT an error:
 	// only a read gives it, and a write on an item that is not there fails.
-	HostStatusNotFound = "not_found"
+	HostStatusNotFound = string(types.ReasonNotFound)
 	// HostStatusFailed indicates the operation failed on the host.
-	HostStatusFailed = "failed"
+	HostStatusFailed = string(types.RowStatusFailed)
 	// HostStatusTimeout indicates the host did not answer in time, so
 	// nobody knows whether the operation ran there. It is a failure.
-	HostStatusTimeout = "timeout"
+	HostStatusTimeout = string(types.RowStatusTimeout)
 )

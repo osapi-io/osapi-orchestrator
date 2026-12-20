@@ -25,10 +25,15 @@ list. One host's data does not stand for the others: read each host with
 `Report.Decode` and the `Results.Decode` that a `TaskFunc` gets act the same, so
 a step never goes on with zero values from a step that did not run.
 
+Decode into the type of the SDK, such as `osapi.CommandResult`. `Decode` matches
+the JSON names of the fields. The type of the SDK always has the names that the
+result has. A field of your own struct stays empty when the SDK does not have
+its name.
+
 ## Status inspection
 
 The report has the status of each step: `changed`, `unchanged`, `failed` or
-`skipped`:
+`skipped`. Compare it with the same constants that `Results.Status` returns:
 
 ```go
 for _, t := range report.Tasks {

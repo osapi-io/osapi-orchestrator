@@ -266,8 +266,7 @@ func (r *lipglossRenderer) TaskDone(
 }
 
 // printHostResults renders per-host results for broadcast operations.
-// Each host gets a bracketed header line with status and optional timing,
-// followed by indented response data in verbose mode.
+// Each host gets a bracketed header line with status, followed by indented response data in verbose mode.
 func (r *lipglossRenderer) printHostResults(
 	hostResults []engine.HostResult,
 ) {
@@ -307,20 +306,12 @@ func (r *lipglossRenderer) printHostResults(
 			changed = r.greenB.Render(" changed")
 		}
 
-		duration := ""
-		if r.verbose && hr.JobDuration > 0 {
-			duration = r.dim.Render(
-				fmt.Sprintf(" (job: %s)", formatDuration(hr.JobDuration)),
-			)
-		}
-
 		r.printf(
-			"%s%s %s%s%s\n",
+			"%s%s %s%s\n",
 			indent,
 			r.cyan.Render(fmt.Sprintf("[%s]", hr.Hostname)),
 			status,
 			changed,
-			duration,
 		)
 
 		if r.verbose && hr.Data != nil {

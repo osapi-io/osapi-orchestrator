@@ -20,20 +20,7 @@
 
 package orchestrator
 
-import engine "github.com/osapi-io/osapi-orchestrator/internal/engine"
-
-// Result is the outcome of a single task execution. Users return
-// this from TaskFunc callbacks.
-type Result = engine.Result
-
-// TaskResult records the full execution details of a task. Exposed
-// via Report.Tasks.
-type TaskResult = engine.TaskResult
-
-// StructToMap converts a struct to map[string]any using its JSON tags.
-// Useful in TaskFunc callbacks to populate Result.Data from SDK types. It
-// returns an error when the value cannot be encoded as a JSON object.
-var StructToMap = engine.StructToMap
+import "github.com/osapi-io/osapi-orchestrator/internal/engine"
 
 // Orchestrator is the top-level entry point for building and running
 // infrastructure plans.

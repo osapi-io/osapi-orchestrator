@@ -23,37 +23,71 @@ package orchestrator
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/osapi-io/osapi-orchestrator/internal/engine"
 )
+
+// Result is the outcome of one run of a step. A TaskFunc returns it.
+type Result struct {
+	JobID   string
+	Changed bool
+	Data    map[string]any
+	// Status is the outcome that a guard reads. Run sets it from Changed
+	// and the error, so a TaskFunc leaves it empty.
+	Status      TaskStatus
+	JobDuration time.Duration
+	HostResults []HostResult
+}
+
+// TaskResult records the full execution details of a step in a Report.
+type TaskResult struct {
+	JobID       string
+	Name        string
+	Status      TaskStatus
+	Changed     bool
+	Duration    time.Duration
+	JobDuration time.Duration
+	Error       error
+	// Reason is why a skipped step did not run.
+	Reason      string
+	Data        map[string]any
+	HostResults []HostResult
+}
 
 // Results provides access to completed step results inside When guards.
 type Results struct {
 	results engine.Results
 }
 
-// NewResults creates a Results from SDK results. Intended for testing.
+// NewResults creates a Results from the result of each step, by name.
+// Intended for a test of a guard or of a TaskFunc.
 func NewResults(
-	sdkResults engine.Results,
+	results map[string]*Result,
 ) Results {
-	return Results{results: sdkResults}
+	in := make(engine.Results, len(results))
+	for name, r := range results {
+		in[name] = toEngineResult(r)
+	}
+
+	return Results{results: in}
 }
 
-// TaskStatus represents the outcome of a step for guard inspection.
-type TaskStatus int
+// TaskStatus represents the outcome of a step.
+type TaskStatus string
 
 const (
 	// TaskStatusUnknown indicates the step was not found or has not run.
-	TaskStatusUnknown TaskStatus = iota
+	TaskStatusUnknown TaskStatus = ""
 	// TaskStatusChanged indicates the step ran and reported changes.
-	TaskStatusChanged
+	TaskStatusChanged = TaskStatus(engine.StatusChanged)
 	// TaskStatusUnchanged indicates the step ran with no changes.
-	TaskStatusUnchanged
+	TaskStatusUnchanged = TaskStatus(engine.StatusUnchanged)
 	// TaskStatusSkipped indicates the step was skipped.
-	TaskStatusSkipped
+	TaskStatusSkipped = TaskStatus(engine.StatusSkipped)
 	// TaskStatusFailed indicates the step failed.
-	TaskStatusFailed
+	TaskStatusFailed = TaskStatus(engine.StatusFailed)
 )
 
 // Status returns the terminal status of a completed dependency step.
@@ -65,18 +99,7 @@ func (r Results) Status(
 		return TaskStatusUnknown
 	}
 
-	switch result.Status {
-	case engine.StatusChanged:
-		return TaskStatusChanged
-	case engine.StatusUnchanged:
-		return TaskStatusUnchanged
-	case engine.StatusSkipped:
-		return TaskStatusSkipped
-	case engine.StatusFailed:
-		return TaskStatusFailed
-	default:
-		return TaskStatusUnknown
-	}
+	return TaskStatus(result.Status)
 }
 
 // Changed returns whether the named step reported changes. Returns
@@ -124,30 +147,85 @@ func (r Results) HostResults(
 	name string,
 ) []HostResult {
 	result := r.results.Get(name)
-	if result == nil || len(result.HostResults) == 0 {
+	if result == nil {
 		return nil
 	}
 
 	return toHostResults(result.HostResults)
 }
 
-// toHostResults converts the engine's host results. A list operation has
-// one host result for each item on each host.
+// toHostResults converts the engine's host results, or gives nil when
+// there are none. A list operation has one host result for each item on
+// each host.
 func toHostResults(
 	in []engine.HostResult,
 ) []HostResult {
+	if len(in) == 0 {
+		return nil
+	}
+
 	hrs := make([]HostResult, len(in))
 	for i, hr := range in {
-		hrs[i] = HostResult{
-			Hostname: hr.Hostname,
-			Status:   hr.Status,
-			Changed:  hr.Changed,
-			Error:    hr.Error,
-			Data:     hr.Data,
-		}
+		hrs[i] = HostResult(hr)
 	}
 
 	return hrs
+}
+
+// toEngineResult converts the result of a TaskFunc for the engine. A nil
+// result stays nil, which the engine reports as the error of the step.
+func toEngineResult(
+	r *Result,
+) *engine.Result {
+	if r == nil {
+		return nil
+	}
+
+	hrs := make([]engine.HostResult, len(r.HostResults))
+	for i, hr := range r.HostResults {
+		hrs[i] = engine.HostResult(hr)
+	}
+
+	return &engine.Result{
+		JobID:       r.JobID,
+		Changed:     r.Changed,
+		Data:        r.Data,
+		Status:      engine.Status(r.Status),
+		JobDuration: r.JobDuration,
+		HostResults: hrs,
+	}
+}
+
+// toReport converts the engine's report.
+func toReport(
+	r *engine.Report,
+) *Report {
+	tasks := make([]TaskResult, len(r.Tasks))
+	for i, t := range r.Tasks {
+		tasks[i] = TaskResult{
+			JobID:       t.JobID,
+			Name:        t.Name,
+			Status:      TaskStatus(t.Status),
+			Changed:     t.Changed,
+			Duration:    t.Duration,
+			JobDuration: t.JobDuration,
+			Error:       t.Error,
+			Reason:      t.Reason,
+			Data:        t.Data,
+			HostResults: toHostResults(t.HostResults),
+		}
+	}
+
+	return &Report{Tasks: tasks, Duration: r.Duration}
+}
+
+// StructToMap converts a struct to map[string]any using its JSON tags.
+// Useful in TaskFunc callbacks to populate Result.Data from SDK types. It
+// returns an error when the value cannot be encoded as a JSON object.
+func StructToMap(
+	v any,
+) (map[string]any, error) {
+	return engine.StructToMap(v)
 }
 
 // Decode retrieves the result of a named step and decodes it into
@@ -168,7 +246,7 @@ func (r Results) Decode(
 		return fmt.Errorf("no result for %q", name)
 	}
 
-	return decodeData(name, result.Data, result.HostResults, v)
+	return decodeData(name, result.Data, toHostResults(result.HostResults), v)
 }
 
 // decodeData decodes the data of a step: the data of its one host
@@ -176,7 +254,7 @@ func (r Results) Decode(
 func decodeData(
 	name string,
 	data map[string]any,
-	hosts []engine.HostResult,
+	hosts []HostResult,
 	v any,
 ) error {
 	switch len(hosts) {
@@ -209,16 +287,17 @@ func decodeData(
 
 // Report summarizes plan execution.
 type Report struct {
-	Tasks    []engine.TaskResult
+	Tasks    []TaskResult
 	Duration time.Duration
 }
 
 // Decode retrieves the result of a named task from the report
 // and decodes it into the given typed struct.
 //
-// For collection-based operations that have host results, Decode
-// unwraps the first host's data automatically. For non-collection
-// operations, it decodes from the task's top-level data.
+// As Results.Decode does, it decodes the data of the one host result of a
+// step, or the step's top-level data when it has no host results. A step
+// with more than one host result is an error: read each one with
+// HostResults.
 func (r *Report) Decode(
 	name string,
 	v any,
@@ -234,12 +313,24 @@ func (r *Report) Decode(
 
 // Summary returns a human-readable summary of the plan execution.
 func (r *Report) Summary() string {
-	sdkReport := engine.Report{
-		Tasks:    r.Tasks,
-		Duration: r.Duration,
+	counts := make(map[TaskStatus]int)
+	for _, t := range r.Tasks {
+		counts[t.Status]++
 	}
 
-	return sdkReport.Summary()
+	parts := []string{fmt.Sprintf("%d tasks", len(r.Tasks))}
+	for _, status := range []TaskStatus{
+		TaskStatusChanged,
+		TaskStatusUnchanged,
+		TaskStatusSkipped,
+		TaskStatusFailed,
+	} {
+		if counts[status] > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", counts[status], status))
+		}
+	}
+
+	return strings.Join(parts, ", ")
 }
 
 // HostResults returns the host results of a named task in the report: one
@@ -250,8 +341,8 @@ func (r *Report) HostResults(
 	name string,
 ) []HostResult {
 	for _, t := range r.Tasks {
-		if t.Name == name && len(t.HostResults) > 0 {
-			return toHostResults(t.HostResults)
+		if t.Name == name {
+			return t.HostResults
 		}
 	}
 

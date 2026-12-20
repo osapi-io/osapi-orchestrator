@@ -22,21 +22,8 @@ package engine
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 )
-
-// SetJSONUnmarshalFn overrides the jsonUnmarshalFn injectable for testing.
-func SetJSONUnmarshalFn(
-	fn func([]byte, any) error,
-) {
-	jsonUnmarshalFn = fn
-}
-
-// ResetJSONUnmarshalFn restores the default jsonUnmarshalFn.
-func ResetJSONUnmarshalFn() {
-	jsonUnmarshalFn = json.Unmarshal
-}
 
 // ExportLevelize exposes the private levelize function for testing.
 func ExportLevelize(

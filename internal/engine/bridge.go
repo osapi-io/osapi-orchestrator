@@ -26,10 +26,8 @@ import (
 	"strings"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
+	"github.com/osapi-io/osapi/pkg/sdk/types"
 )
-
-// jsonUnmarshalFn is the JSON unmarshal function (injectable for testing).
-var jsonUnmarshalFn = json.Unmarshal
 
 // StructToMap converts a struct to map[string]any using its JSON tags.
 // It returns nil for a nil v, and an error when v cannot be encoded as a
@@ -47,7 +45,7 @@ func StructToMap(
 	}
 
 	var m map[string]any
-	if err := jsonUnmarshalFn(b, &m); err != nil {
+	if err := json.Unmarshal(b, &m); err != nil {
 		return nil, fmt.Errorf("decode %T: %w", v, err)
 	}
 
@@ -55,10 +53,8 @@ func StructToMap(
 }
 
 // CollectionResult builds a Result from a Collection response.
-// It iterates all results, applies the toHostResult mapper to build
-// per-host details, and auto-populates HostResult.Data via StructToMap
-// when the mapper leaves it nil. Changed is true if any host reported
-// a change.
+// The toHostResult mapper makes the host result of each row, with its
+// Data. Changed is true if any host reported a change.
 //
 // When rawJSON is non-nil, it is unmarshaled into Result.Data to
 // provide the full response for downstream consumers (e.g., guards
@@ -68,8 +64,8 @@ func StructToMap(
 // result comes back with an error that names each failed host, and
 // the runner keeps the result for the guards that inspect hosts.
 //
-// An error from toHostResult, or from StructToMap, is the error of the
-// step, so that a result never comes back with its data missing.
+// An error from toHostResult is the error of the step, so that a result
+// never comes back with its data missing.
 func CollectionResult[T any](
 	col osapi.Collection[T],
 	rawJSON []byte,
@@ -86,13 +82,6 @@ func CollectionResult[T any](
 			return nil, fmt.Errorf("host result: %w", err)
 		}
 
-		if hr.Data == nil {
-			hr.Data, err = StructToMap(r)
-			if err != nil {
-				return nil, fmt.Errorf("host result data: %w", err)
-			}
-		}
-
 		if hr.Changed {
 			changed = true
 		}
@@ -106,7 +95,7 @@ func CollectionResult[T any](
 
 	var data map[string]any
 	if len(rawJSON) > 0 {
-		if err := jsonUnmarshalFn(rawJSON, &data); err != nil {
+		if err := json.Unmarshal(rawJSON, &data); err != nil {
 			return nil, fmt.Errorf("unmarshal response data: %w", err)
 		}
 	}
@@ -139,9 +128,9 @@ func HostFailed(
 	hr HostResult,
 ) bool {
 	switch hr.Status {
-	case "failed", "timeout":
+	case string(types.RowStatusFailed), string(types.RowStatusTimeout):
 		return true
-	case "skipped", "not_found":
+	case string(types.RowStatusSkipped), string(types.ReasonNotFound):
 		return false
 	}
 
@@ -157,7 +146,7 @@ func hostError(
 		return hr.Error
 	}
 
-	if hr.Status == "timeout" {
+	if hr.Status == string(types.RowStatusTimeout) {
 		return "the host did not answer"
 	}
 
