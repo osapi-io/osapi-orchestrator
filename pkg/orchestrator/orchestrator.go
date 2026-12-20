@@ -27,6 +27,7 @@ package orchestrator
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 
@@ -183,14 +184,23 @@ func rendererHooks(
 }
 
 // nextOpName generates a human-readable task name from a prefix.
-// Appends a counter suffix on collision (e.g. "get-hostname-2").
+// Appends a counter suffix on collision (e.g. "get-hostname-2"), and
+// skips a name that a step of the plan already has, such as one from Named.
 func (o *Orchestrator) nextOpName(
 	prefix string,
 ) string {
-	o.nameCount[prefix]++
-	if o.nameCount[prefix] > 1 {
-		return fmt.Sprintf("%s-%d", prefix, o.nameCount[prefix])
-	}
+	for {
+		o.nameCount[prefix]++
 
-	return prefix
+		name := prefix
+		if n := o.nameCount[prefix]; n > 1 {
+			name = fmt.Sprintf("%s-%d", prefix, n)
+		}
+
+		if !slices.ContainsFunc(o.plan.Tasks(), func(t *engine.Task) bool {
+			return t.Name() == name
+		}) {
+			return name
+		}
+	}
 }
