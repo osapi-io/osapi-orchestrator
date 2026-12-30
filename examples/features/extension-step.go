@@ -82,7 +82,7 @@ func (s *BackupService) Create(
 	path := "/api/node/" + url.PathEscape(hostname) + "/acme.backup"
 	resp, err := s.client.Request(ctx, http.MethodPost, path, body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create backup: %w", err)
 	}
 
 	var rows osapi.Collection[BackupResult]

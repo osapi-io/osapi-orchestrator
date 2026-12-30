@@ -23,6 +23,7 @@ package orchestrator_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -359,17 +360,17 @@ func (b backups) Create(
 ) (*osapi.Response[osapi.Collection[backupRow]], error) {
 	body, err := json.Marshal(input)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode input: %w", err)
 	}
 
 	resp, err := b.c.Request(ctx, http.MethodPost, "/api/node/"+hostname+"/acme.backup", body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create backup: %w", err)
 	}
 
 	var col osapi.Collection[backupRow]
 	if err := json.Unmarshal(resp.Data, &col); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("decode rows: %w", err)
 	}
 
 	return osapi.NewResponse(col, resp.RawJSON()), nil
