@@ -63,6 +63,56 @@ var (
 	unsafeWrite = stepKind{unsafe: true}
 )
 
+// HostCall is an SDK call on the hosts of a target, with the input In. It
+// answers with one row of Out for each host. A method of a service of the
+// SDK, such as c.Hostname.Update, is a HostCall, and so is a method of the
+// typed client of an extension.
+type HostCall[In, Out any] func(
+	ctx context.Context,
+	target string,
+	input In,
+) (*osapi.Response[osapi.Collection[Out]], error)
+
+// StepKind is what a host step does on its hosts. It tells how the step
+// treats a 404, and if a retry can run the step again.
+type StepKind int
+
+const (
+	// Read is a get or a list. A 404 of the reason not_found from one host
+	// is a host result of the status not_found, not a failure.
+	Read StepKind = iota
+	// Write is an idempotent write. A retry can run it again.
+	Write
+	// UnsafeWrite is a write that is not idempotent, such as a reboot. A
+	// retry runs it again only when the step has RetryUnsafe.
+	UnsafeWrite
+)
+
+// HostStep creates a step that runs call on the hosts of target, with
+// input. The step is named name, then name-2, as a built-in step is. kind
+// tells if the step reads or writes. The step has a host result for each
+// row of Out, and Decode reads a row into Out.
+func HostStep[In, Out any](
+	o *Orchestrator,
+	name string,
+	kind StepKind,
+	target string,
+	input In,
+	call HostCall[In, Out],
+) *Step {
+	k := stepKind{read: kind == Read, unsafe: kind == UnsafeWrite, target: target}
+
+	return collectionStep(
+		o, name, k,
+		func(
+			ctx context.Context,
+			_ *osapi.Client,
+		) (*osapi.Response[osapi.Collection[Out]], error) {
+			return call(ctx, target, input)
+		},
+	)
+}
+
 // collectionStep makes the step of an SDK call that answers with one
 // row for each host. The step is named from prefix, and kind says
 // whether it reads or writes.

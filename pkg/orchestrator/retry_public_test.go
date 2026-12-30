@@ -88,6 +88,32 @@ func (s *RetryPublicTestSuite) TestRetry() {
 			},
 		},
 		{
+			name:   "an unsafe host step of an extension that fails does not run again",
+			status: http.StatusServiceUnavailable,
+			build: func(o *orchestrator.Orchestrator) {
+				call := backups{c: o.Client()}.Create
+				orchestrator.HostStep(o, "create-backup", orchestrator.UnsafeWrite, "_any", backupInput{}, call).
+					Retry(2)
+			},
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Len(times, 1)
+			},
+		},
+		{
+			name:   "a host step of an extension that writes runs again",
+			status: http.StatusServiceUnavailable,
+			build: func(o *orchestrator.Orchestrator) {
+				call := backups{c: o.Client()}.Create
+				orchestrator.HostStep(o, "create-backup", orchestrator.Write, "_any", backupInput{}, call).
+					Retry(2)
+			},
+			validateFunc: func(err error, times []time.Time) {
+				s.Error(err)
+				s.Len(times, 3)
+			},
+		},
+		{
 			name:   "a read that fails with a 503 runs again",
 			status: http.StatusServiceUnavailable,
 			build: func(o *orchestrator.Orchestrator) {

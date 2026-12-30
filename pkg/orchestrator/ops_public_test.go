@@ -28,6 +28,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/osapi-orchestrator/pkg/orchestrator"
@@ -309,6 +310,197 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 				s.Require().Len(report.Tasks, 1)
 				s.Equal("upload-file", report.Tasks[0].Name)
 				s.False(report.Tasks[0].Changed)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			server, got := s.serve(tc.status, tc.body)
+
+			report, err := s.run(server, tc.build)
+			tc.validateFunc(report, *got, err)
+		})
+	}
+}
+
+// backupInput and backupRow are the input and the row of a method of an
+// extension, acme.backup.
+type backupInput struct {
+	Name string `json:"name"`
+}
+
+type backupRow struct {
+	Hostname string `json:"hostname"`
+	Status   string `json:"status"`
+	Changed  bool   `json:"changed"`
+	Error    string `json:"error,omitempty"`
+	Size     int    `json:"size"`
+}
+
+// backups is the typed client of the extension acme.backup, on the
+// transport of the SDK, as an extension module has it.
+type backups struct {
+	c *osapi.Client
+}
+
+// Create is the method of acme.backup that makes a backup on the hosts.
+func (b backups) Create(
+	ctx context.Context,
+	hostname string,
+	input backupInput,
+) (*osapi.Response[osapi.Collection[backupRow]], error) {
+	body, err := json.Marshal(input)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := b.c.Request(ctx, http.MethodPost, "/api/node/"+hostname+"/acme.backup", body)
+	if err != nil {
+		return nil, err
+	}
+
+	var col osapi.Collection[backupRow]
+	if err := json.Unmarshal(resp.Data, &col); err != nil {
+		return nil, err
+	}
+
+	return osapi.NewResponse(col, resp.RawJSON()), nil
+}
+
+// TestHostStep runs a host step of an extension's typed client against a
+// fake controller.
+func (s *OpsPublicTestSuite) TestHostStep() {
+	createBackup := func(
+		o *orchestrator.Orchestrator,
+		kind orchestrator.StepKind,
+		target string,
+	) *orchestrator.Step {
+		call := backups{c: o.Client()}.Create
+		input := backupInput{Name: "nightly"}
+
+		return orchestrator.HostStep(o, "create-backup", kind, target, input, call)
+	}
+
+	tests := []struct {
+		name         string
+		status       int
+		body         string
+		build        func(*orchestrator.Orchestrator) *orchestrator.Step
+		validateFunc func(report *orchestrator.Report, got []request, err error)
+	}{
+		{
+			name:   "sends the typed input to the hosts of the target",
+			status: http.StatusOK,
+			body:   hostRow,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return createBackup(o, orchestrator.Write, "_all")
+			},
+			validateFunc: func(_ *orchestrator.Report, got []request, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(got, 1)
+				s.Equal(http.MethodPost, got[0].method)
+				s.Equal("/api/node/_all/acme.backup", got[0].path)
+				s.JSONEq(`{"name":"nightly"}`, got[0].body)
+			},
+		},
+		{
+			name:   "gives a host result for each row, which decodes into the row type",
+			status: http.StatusOK,
+			body: `{"results":[` +
+				`{"hostname":"web-01","status":"ok","changed":true,"size":42},` +
+				`{"hostname":"web-02","status":"ok","changed":false,"size":7}` +
+				`],"job_id":"job-1"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return createBackup(o, orchestrator.Write, "_all")
+			},
+			validateFunc: func(report *orchestrator.Report, _ []request, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(report.Tasks, 1)
+				task := report.Tasks[0]
+				s.Equal("create-backup", task.Name)
+				s.Equal("job-1", task.JobID)
+				s.True(task.Changed)
+				s.Require().Len(task.HostResults, 2)
+
+				var row backupRow
+				s.Require().NoError(task.HostResults[1].Decode(&row))
+				s.Equal(backupRow{Hostname: "web-02", Status: "ok", Size: 7}, row)
+			},
+		},
+		{
+			name:   "names a second step of the same name name-2",
+			status: http.StatusOK,
+			body:   hostRow,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				createBackup(o, orchestrator.Write, "web-01")
+
+				return createBackup(o, orchestrator.Write, "web-02")
+			},
+			validateFunc: func(report *orchestrator.Report, _ []request, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(report.Tasks, 2)
+				s.ElementsMatch(
+					[]string{"create-backup", "create-backup-2"},
+					[]string{report.Tasks[0].Name, report.Tasks[1].Name},
+				)
+			},
+		},
+		{
+			name:   "fails the step when a host fails",
+			status: http.StatusOK,
+			body:   `{"results":[{"hostname":"web-01","status":"failed","error":"disk full"}],"job_id":"j"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return createBackup(o, orchestrator.Write, "web-01")
+			},
+			validateFunc: func(report *orchestrator.Report, _ []request, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "disk full")
+				s.Require().Len(report.Tasks, 1)
+				s.Require().Len(report.Tasks[0].HostResults, 1)
+				s.Equal("disk full", report.Tasks[0].HostResults[0].Error)
+			},
+		},
+		{
+			name:   "fails the step with its name when the controller refuses the call",
+			status: http.StatusUnauthorized,
+			body:   `{"error":"unauthorized"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return createBackup(o, orchestrator.Write, "web-01")
+			},
+			validateFunc: func(_ *orchestrator.Report, _ []request, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "create-backup")
+			},
+		},
+		{
+			name:   "a read of one host that finds no item is a not_found host",
+			status: http.StatusNotFound,
+			body:   `{"error":"backup not found: nightly","reason":"not_found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return createBackup(o, orchestrator.Read, "web-01")
+			},
+			validateFunc: func(report *orchestrator.Report, _ []request, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(report.Tasks, 1)
+				s.Require().Len(report.Tasks[0].HostResults, 1)
+				hr := report.Tasks[0].HostResults[0]
+				s.Equal("web-01", hr.Hostname)
+				s.Equal(orchestrator.HostStatusNotFound, hr.Status)
+				s.Equal("backup not found: nightly", hr.Error)
+			},
+		},
+		{
+			name:   "a write of one host on an item that is not there fails",
+			status: http.StatusNotFound,
+			body:   `{"error":"backup not found: nightly","reason":"not_found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return createBackup(o, orchestrator.Write, "web-01")
+			},
+			validateFunc: func(_ *orchestrator.Report, _ []request, err error) {
+				s.Require().Error(err)
+				s.Contains(err.Error(), "create-backup")
+				s.Contains(err.Error(), "backup not found: nightly")
 			},
 		},
 	}
