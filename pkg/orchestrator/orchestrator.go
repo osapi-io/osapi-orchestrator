@@ -69,6 +69,13 @@ func New(
 	}
 }
 
+// Client returns the client of osapi that each step of the plan uses. Give
+// it to the typed client of an extension, to make the HostCall of a
+// HostStep.
+func (o *Orchestrator) Client() *osapi.Client {
+	return o.plan.Client()
+}
+
 // Run executes the plan and returns a report. When a step fails, Run
 // returns the report with the error: the report has each step that
 // ran, and the steps that did not run as skipped. Only a plan that is

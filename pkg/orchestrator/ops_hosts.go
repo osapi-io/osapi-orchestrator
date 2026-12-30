@@ -21,8 +21,6 @@
 package orchestrator
 
 import (
-	"context"
-
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
 )
 
@@ -30,15 +28,7 @@ import (
 func (o *Orchestrator) HostnameGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-hostname", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.HostnameEntry]], error) {
-			return c.Hostname.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-hostname", Read, target, struct{}{}, noInput(o.Client().Hostname.Get))
 }
 
 // HostnameUpdate creates a step that runs Hostname.Update on the target: set the hostname of the host.
@@ -46,105 +36,49 @@ func (o *Orchestrator) HostnameUpdate(
 	target string,
 	input osapi.HostnameUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-hostname", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.HostnameResult]], error) {
-			return c.Hostname.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-hostname", Write, target, input, o.Client().Hostname.Update)
 }
 
 // StatusGet creates a step that runs Status.Get on the target: get the status summary of the host.
 func (o *Orchestrator) StatusGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-status", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.StatusEntry]], error) {
-			return c.Status.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-status", Read, target, struct{}{}, noInput(o.Client().Status.Get))
 }
 
 // UptimeGet creates a step that runs Uptime.Get on the target: get the uptime of the host.
 func (o *Orchestrator) UptimeGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-uptime", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UptimeEntry]], error) {
-			return c.Uptime.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-uptime", Read, target, struct{}{}, noInput(o.Client().Uptime.Get))
 }
 
 // DiskGet creates a step that runs Disk.Get on the target: get the disk usage of the host.
 func (o *Orchestrator) DiskGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-disk", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DiskEntry]], error) {
-			return c.Disk.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-disk", Read, target, struct{}{}, noInput(o.Client().Disk.Get))
 }
 
 // MemoryGet creates a step that runs Memory.Get on the target: get the memory usage of the host.
 func (o *Orchestrator) MemoryGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-memory", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.MemoryEntry]], error) {
-			return c.Memory.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-memory", Read, target, struct{}{}, noInput(o.Client().Memory.Get))
 }
 
 // LoadGet creates a step that runs Load.Get on the target: get the load averages of the host.
 func (o *Orchestrator) LoadGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-load", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.LoadEntry]], error) {
-			return c.Load.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-load", Read, target, struct{}{}, noInput(o.Client().Load.Get))
 }
 
 // OSGet creates a step that runs OS.Get on the target: get the operating system of the host.
 func (o *Orchestrator) OSGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-os", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.OsEntry]], error) {
-			return c.OS.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-os", Read, target, struct{}{}, noInput(o.Client().OS.Get))
 }
 
 // DNSGet creates a step that runs DNS.Get on the target: get the DNS resolvers of an interface.
@@ -152,15 +86,7 @@ func (o *Orchestrator) DNSGet(
 	target string,
 	interfaceName string,
 ) *Step {
-	return collectionStep(
-		o, "get-dns", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DnsEntry]], error) {
-			return c.DNS.Get(ctx, target, interfaceName)
-		},
-	)
+	return HostStep(o, "get-dns", Read, target, interfaceName, o.Client().DNS.Get)
 }
 
 // DNSUpdate creates a step that runs DNS.Update on the target: set the DNS resolvers of an interface.
@@ -168,15 +94,7 @@ func (o *Orchestrator) DNSUpdate(
 	target string,
 	input osapi.DNSUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-dns", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DnsResult]], error) {
-			return c.DNS.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-dns", Write, target, input, o.Client().DNS.Update)
 }
 
 // DNSDelete creates a step that runs DNS.Delete on the target: drop the DNS resolvers osapi set on.
@@ -184,15 +102,7 @@ func (o *Orchestrator) DNSDelete(
 	target string,
 	interfaceName string,
 ) *Step {
-	return collectionStep(
-		o, "delete-dns", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DnsResult]], error) {
-			return c.DNS.Delete(ctx, target, interfaceName)
-		},
-	)
+	return HostStep(o, "delete-dns", Write, target, interfaceName, o.Client().DNS.Delete)
 }
 
 // ConnectivityPing creates a step that runs Connectivity.Ping on the target: ping an address from the.
@@ -200,29 +110,20 @@ func (o *Orchestrator) ConnectivityPing(
 	target string,
 	input osapi.ConnectivityPingInput,
 ) *Step {
-	return collectionStep(
-		o, "ping-connectivity", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ConnectivityPingResult]], error) {
-			return c.Connectivity.Ping(ctx, target, input)
-		},
-	)
+	return HostStep(o, "ping-connectivity", Write, target, input, o.Client().Connectivity.Ping)
 }
 
 // InterfaceList creates a step that runs Interface.List on the target: list the network interfaces of the.
 func (o *Orchestrator) InterfaceList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-interface", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceEntry]], error) {
-			return c.Interface.List(ctx, target)
-		},
+	return HostStep(
+		o,
+		"list-interface",
+		Read,
+		target,
+		struct{}{},
+		noInput(o.Client().Interface.List),
 	)
 }
 
@@ -231,15 +132,7 @@ func (o *Orchestrator) InterfaceGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-interface", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceEntry]], error) {
-			return c.Interface.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-interface", Read, target, name, o.Client().Interface.Get)
 }
 
 // InterfaceCreate creates a step that runs Interface.Create on the target: configure a network interface.
@@ -247,15 +140,7 @@ func (o *Orchestrator) InterfaceCreate(
 	target string,
 	input osapi.InterfaceCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-interface", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceResult]], error) {
-			return c.Interface.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-interface", Write, target, input, o.Client().Interface.Create)
 }
 
 // InterfaceUpdate creates a step that runs Interface.Update on the target: change the config osapi has of a.
@@ -263,15 +148,7 @@ func (o *Orchestrator) InterfaceUpdate(
 	target string,
 	input osapi.InterfaceUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-interface", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceResult]], error) {
-			return c.Interface.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-interface", Write, target, input, o.Client().Interface.Update)
 }
 
 // InterfaceDelete creates a step that runs Interface.Delete on the target: drop the config osapi has of a.
@@ -279,15 +156,7 @@ func (o *Orchestrator) InterfaceDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-interface", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceResult]], error) {
-			return c.Interface.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-interface", Write, target, name, o.Client().Interface.Delete)
 }
 
 // InterfaceRouteList creates a step that runs InterfaceRoute.List on the target: list the routes of an.
@@ -295,15 +164,7 @@ func (o *Orchestrator) InterfaceRouteList(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "list-interface-route", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceRouteEntry]], error) {
-			return c.InterfaceRoute.List(ctx, target, name)
-		},
-	)
+	return HostStep(o, "list-interface-route", Read, target, name, o.Client().InterfaceRoute.List)
 }
 
 // InterfaceRouteCreate creates a step that runs InterfaceRoute.Create on the target: add a static route to an.
@@ -311,14 +172,13 @@ func (o *Orchestrator) InterfaceRouteCreate(
 	target string,
 	input osapi.InterfaceRouteCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-interface-route", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceRouteResult]], error) {
-			return c.InterfaceRoute.Create(ctx, target, input)
-		},
+	return HostStep(
+		o,
+		"create-interface-route",
+		Write,
+		target,
+		input,
+		o.Client().InterfaceRoute.Create,
 	)
 }
 
@@ -327,14 +187,13 @@ func (o *Orchestrator) InterfaceRouteUpdate(
 	target string,
 	input osapi.InterfaceRouteUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-interface-route", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceRouteResult]], error) {
-			return c.InterfaceRoute.Update(ctx, target, input)
-		},
+	return HostStep(
+		o,
+		"update-interface-route",
+		Write,
+		target,
+		input,
+		o.Client().InterfaceRoute.Update,
 	)
 }
 
@@ -343,14 +202,13 @@ func (o *Orchestrator) InterfaceRouteDelete(
 	target string,
 	input osapi.InterfaceRouteDeleteInput,
 ) *Step {
-	return collectionStep(
-		o, "delete-interface-route", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.InterfaceRouteResult]], error) {
-			return c.InterfaceRoute.Delete(ctx, target, input)
-		},
+	return HostStep(
+		o,
+		"delete-interface-route",
+		Write,
+		target,
+		input,
+		o.Client().InterfaceRoute.Delete,
 	)
 }
 
@@ -359,15 +217,7 @@ func (o *Orchestrator) NodeFileGet(
 	target string,
 	path string,
 ) *Step {
-	return collectionStep(
-		o, "get-node-file", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.FileStatus]], error) {
-			return c.NodeFile.Get(ctx, target, path)
-		},
-	)
+	return HostStep(o, "get-node-file", Read, target, path, o.Client().NodeFile.Get)
 }
 
 // NodeFileUpdate creates a step that runs NodeFile.Update on the target: deploy an object of the object store to.
@@ -375,15 +225,7 @@ func (o *Orchestrator) NodeFileUpdate(
 	target string,
 	input osapi.NodeFileUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-node-file", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.FileUpdateResult]], error) {
-			return c.NodeFile.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-node-file", Write, target, input, o.Client().NodeFile.Update)
 }
 
 // NodeFileDelete creates a step that runs NodeFile.Delete on the target: remove a file that osapi deployed.
@@ -391,15 +233,7 @@ func (o *Orchestrator) NodeFileDelete(
 	target string,
 	input osapi.NodeFileDeleteInput,
 ) *Step {
-	return collectionStep(
-		o, "delete-node-file", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.FileDeleteResult]], error) {
-			return c.NodeFile.Delete(ctx, target, input)
-		},
-	)
+	return HostStep(o, "delete-node-file", Write, target, input, o.Client().NodeFile.Delete)
 }
 
 // DockerList creates a step that runs Docker.List on the target: list the containers of the host.
@@ -407,15 +241,7 @@ func (o *Orchestrator) DockerList(
 	target string,
 	params osapi.DockerListParams,
 ) *Step {
-	return collectionStep(
-		o, "list-docker", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DockerEntry]], error) {
-			return c.Docker.List(ctx, target, params)
-		},
-	)
+	return HostStep(o, "list-docker", Read, target, params, o.Client().Docker.List)
 }
 
 // DockerGet creates a step that runs Docker.Get on the target: get one container.
@@ -423,15 +249,7 @@ func (o *Orchestrator) DockerGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-docker", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DockerEntry]], error) {
-			return c.Docker.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-docker", Read, target, name, o.Client().Docker.Get)
 }
 
 // DockerCreate creates a step that runs Docker.Create on the target: create a container.
@@ -439,15 +257,7 @@ func (o *Orchestrator) DockerCreate(
 	target string,
 	input osapi.DockerCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-docker", unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DockerResult]], error) {
-			return c.Docker.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-docker", UnsafeWrite, target, input, o.Client().Docker.Create)
 }
 
 // DockerStart creates a step that runs Docker.Start on the target: start a container.
@@ -455,15 +265,7 @@ func (o *Orchestrator) DockerStart(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "start-docker", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DockerResult]], error) {
-			return c.Docker.Start(ctx, target, name)
-		},
-	)
+	return HostStep(o, "start-docker", Write, target, name, o.Client().Docker.Start)
 }
 
 // DockerStop creates a step that runs Docker.Stop on the target: stop a container.
@@ -471,15 +273,7 @@ func (o *Orchestrator) DockerStop(
 	target string,
 	input osapi.DockerStopInput,
 ) *Step {
-	return collectionStep(
-		o, "stop-docker", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DockerResult]], error) {
-			return c.Docker.Stop(ctx, target, input)
-		},
-	)
+	return HostStep(o, "stop-docker", Write, target, input, o.Client().Docker.Stop)
 }
 
 // DockerExec creates a step that runs Docker.Exec on the target: run a command in a container.
@@ -487,15 +281,7 @@ func (o *Orchestrator) DockerExec(
 	target string,
 	input osapi.DockerExecInput,
 ) *Step {
-	return collectionStep(
-		o, "exec-docker", unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DockerExecResult]], error) {
-			return c.Docker.Exec(ctx, target, input)
-		},
-	)
+	return HostStep(o, "exec-docker", UnsafeWrite, target, input, o.Client().Docker.Exec)
 }
 
 // DockerDelete creates a step that runs Docker.Delete on the target: remove a container.
@@ -503,15 +289,7 @@ func (o *Orchestrator) DockerDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-docker", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.DockerResult]], error) {
-			return c.Docker.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-docker", Write, target, name, o.Client().Docker.Delete)
 }
 
 // ImagePull creates a step that runs Image.Pull on the target: pull an image.
@@ -519,15 +297,7 @@ func (o *Orchestrator) ImagePull(
 	target string,
 	input osapi.ImagePullInput,
 ) *Step {
-	return collectionStep(
-		o, "pull-image", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ImagePullResult]], error) {
-			return c.Image.Pull(ctx, target, input)
-		},
-	)
+	return HostStep(o, "pull-image", Write, target, input, o.Client().Image.Pull)
 }
 
 // ImageDelete creates a step that runs Image.Delete on the target: remove an image.
@@ -535,30 +305,14 @@ func (o *Orchestrator) ImageDelete(
 	target string,
 	input osapi.ImageDeleteInput,
 ) *Step {
-	return collectionStep(
-		o, "delete-image", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ImageResult]], error) {
-			return c.Image.Delete(ctx, target, input)
-		},
-	)
+	return HostStep(o, "delete-image", Write, target, input, o.Client().Image.Delete)
 }
 
 // ScheduleList creates a step that runs Schedule.List on the target: list the cron entries that osapi.
 func (o *Orchestrator) ScheduleList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-schedule", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ScheduleEntry]], error) {
-			return c.Schedule.List(ctx, target)
-		},
-	)
+	return HostStep(o, "list-schedule", Read, target, struct{}{}, noInput(o.Client().Schedule.List))
 }
 
 // ScheduleGet creates a step that runs Schedule.Get on the target: get one cron entry that osapi.
@@ -566,15 +320,7 @@ func (o *Orchestrator) ScheduleGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-schedule", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ScheduleEntry]], error) {
-			return c.Schedule.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-schedule", Read, target, name, o.Client().Schedule.Get)
 }
 
 // ScheduleCreate creates a step that runs Schedule.Create on the target: deploy a cron entry.
@@ -582,15 +328,7 @@ func (o *Orchestrator) ScheduleCreate(
 	target string,
 	input osapi.ScheduleCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-schedule", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ScheduleResult]], error) {
-			return c.Schedule.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-schedule", Write, target, input, o.Client().Schedule.Create)
 }
 
 // ScheduleUpdate creates a step that runs Schedule.Update on the target: deploy a cron entry that osapi.
@@ -598,15 +336,7 @@ func (o *Orchestrator) ScheduleUpdate(
 	target string,
 	input osapi.ScheduleUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-schedule", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ScheduleResult]], error) {
-			return c.Schedule.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-schedule", Write, target, input, o.Client().Schedule.Update)
 }
 
 // ScheduleDelete creates a step that runs Schedule.Delete on the target: remove a cron entry that osapi.
@@ -614,15 +344,7 @@ func (o *Orchestrator) ScheduleDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-schedule", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ScheduleResult]], error) {
-			return c.Schedule.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-schedule", Write, target, name, o.Client().Schedule.Delete)
 }
 
 // SysctlList creates a step that runs Sysctl.List on the target: list the kernel's parameters and which.
@@ -630,15 +352,7 @@ func (o *Orchestrator) SysctlList(
 	target string,
 	params osapi.SysctlListParams,
 ) *Step {
-	return collectionStep(
-		o, "list-sysctl", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.SysctlEntry]], error) {
-			return c.Sysctl.List(ctx, target, params)
-		},
-	)
+	return HostStep(o, "list-sysctl", Read, target, params, o.Client().Sysctl.List)
 }
 
 // SysctlGet creates a step that runs Sysctl.Get on the target: get a kernel parameter's current.
@@ -646,15 +360,7 @@ func (o *Orchestrator) SysctlGet(
 	target string,
 	key string,
 ) *Step {
-	return collectionStep(
-		o, "get-sysctl", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.SysctlEntry]], error) {
-			return c.Sysctl.Get(ctx, target, key)
-		},
-	)
+	return HostStep(o, "get-sysctl", Read, target, key, o.Client().Sysctl.Get)
 }
 
 // SysctlCreate creates a step that runs Sysctl.Create on the target: manage a kernel parameter and apply.
@@ -662,15 +368,7 @@ func (o *Orchestrator) SysctlCreate(
 	target string,
 	input osapi.SysctlCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-sysctl", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.SysctlMutationResult]], error) {
-			return c.Sysctl.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-sysctl", Write, target, input, o.Client().Sysctl.Create)
 }
 
 // SysctlUpdate creates a step that runs Sysctl.Update on the target: set a kernel parameter, manage it,.
@@ -678,15 +376,7 @@ func (o *Orchestrator) SysctlUpdate(
 	target string,
 	input osapi.SysctlUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-sysctl", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.SysctlMutationResult]], error) {
-			return c.Sysctl.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-sysctl", Write, target, input, o.Client().Sysctl.Update)
 }
 
 // SysctlDelete creates a step that runs Sysctl.Delete on the target: stop the management of a kernel.
@@ -694,30 +384,14 @@ func (o *Orchestrator) SysctlDelete(
 	target string,
 	key string,
 ) *Step {
-	return collectionStep(
-		o, "delete-sysctl", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.SysctlMutationResult]], error) {
-			return c.Sysctl.Delete(ctx, target, key)
-		},
-	)
+	return HostStep(o, "delete-sysctl", Write, target, key, o.Client().Sysctl.Delete)
 }
 
 // NTPGet creates a step that runs NTP.Get on the target: get the sync status of chrony and its.
 func (o *Orchestrator) NTPGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-ntp", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.NtpStatus]], error) {
-			return c.NTP.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-ntp", Read, target, struct{}{}, noInput(o.Client().NTP.Get))
 }
 
 // NTPCreate creates a step that runs NTP.Create on the target: set the NTP servers that chrony uses.
@@ -725,15 +399,7 @@ func (o *Orchestrator) NTPCreate(
 	target string,
 	input osapi.NTPCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-ntp", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.NtpResult]], error) {
-			return c.NTP.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-ntp", Write, target, input, o.Client().NTP.Create)
 }
 
 // NTPUpdate creates a step that runs NTP.Update on the target: replace the NTP servers that osapi set.
@@ -741,45 +407,21 @@ func (o *Orchestrator) NTPUpdate(
 	target string,
 	input osapi.NTPUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-ntp", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.NtpResult]], error) {
-			return c.NTP.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-ntp", Write, target, input, o.Client().NTP.Update)
 }
 
 // NTPDelete creates a step that runs NTP.Delete on the target: remove the NTP servers that osapi.
 func (o *Orchestrator) NTPDelete(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "delete-ntp", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.NtpResult]], error) {
-			return c.NTP.Delete(ctx, target)
-		},
-	)
+	return HostStep(o, "delete-ntp", Write, target, struct{}{}, noInput(o.Client().NTP.Delete))
 }
 
 // TimezoneGet creates a step that runs Timezone.Get on the target: get the timezone of the host.
 func (o *Orchestrator) TimezoneGet(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "get-timezone", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.TimezoneEntry]], error) {
-			return c.Timezone.Get(ctx, target)
-		},
-	)
+	return HostStep(o, "get-timezone", Read, target, struct{}{}, noInput(o.Client().Timezone.Get))
 }
 
 // TimezoneUpdate creates a step that runs Timezone.Update on the target: set the timezone of the host.
@@ -787,30 +429,14 @@ func (o *Orchestrator) TimezoneUpdate(
 	target string,
 	input osapi.TimezoneUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-timezone", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.TimezoneResult]], error) {
-			return c.Timezone.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-timezone", Write, target, input, o.Client().Timezone.Update)
 }
 
 // ServiceList creates a step that runs Service.List on the target: list the services of the host.
 func (o *Orchestrator) ServiceList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-service", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceEntry]], error) {
-			return c.Service.List(ctx, target)
-		},
-	)
+	return HostStep(o, "list-service", Read, target, struct{}{}, noInput(o.Client().Service.List))
 }
 
 // ServiceGet creates a step that runs Service.Get on the target: get one service.
@@ -818,15 +444,7 @@ func (o *Orchestrator) ServiceGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-service", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceEntry]], error) {
-			return c.Service.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-service", Read, target, name, o.Client().Service.Get)
 }
 
 // ServiceCreate creates a step that runs Service.Create on the target: deploy a service.
@@ -834,15 +452,7 @@ func (o *Orchestrator) ServiceCreate(
 	target string,
 	input osapi.ServiceCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-service", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-service", Write, target, input, o.Client().Service.Create)
 }
 
 // ServiceUpdate creates a step that runs Service.Update on the target: deploy a new unit file for a.
@@ -850,15 +460,7 @@ func (o *Orchestrator) ServiceUpdate(
 	target string,
 	input osapi.ServiceUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-service", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-service", Write, target, input, o.Client().Service.Update)
 }
 
 // ServiceDelete creates a step that runs Service.Delete on the target: remove a service that osapi.
@@ -866,15 +468,7 @@ func (o *Orchestrator) ServiceDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-service", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-service", Write, target, name, o.Client().Service.Delete)
 }
 
 // ServiceStart creates a step that runs Service.Start on the target: start a service that osapi.
@@ -882,15 +476,7 @@ func (o *Orchestrator) ServiceStart(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "start-service", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Start(ctx, target, name)
-		},
-	)
+	return HostStep(o, "start-service", Write, target, name, o.Client().Service.Start)
 }
 
 // ServiceStop creates a step that runs Service.Stop on the target: stop a service that osapi.
@@ -898,15 +484,7 @@ func (o *Orchestrator) ServiceStop(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "stop-service", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Stop(ctx, target, name)
-		},
-	)
+	return HostStep(o, "stop-service", Write, target, name, o.Client().Service.Stop)
 }
 
 // ServiceRestart creates a step that runs Service.Restart on the target: restart a service that.
@@ -914,15 +492,7 @@ func (o *Orchestrator) ServiceRestart(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "restart-service", unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Restart(ctx, target, name)
-		},
-	)
+	return HostStep(o, "restart-service", UnsafeWrite, target, name, o.Client().Service.Restart)
 }
 
 // ServiceEnable creates a step that runs Service.Enable on the target: make a service that osapi.
@@ -930,15 +500,7 @@ func (o *Orchestrator) ServiceEnable(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "enable-service", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Enable(ctx, target, name)
-		},
-	)
+	return HostStep(o, "enable-service", Write, target, name, o.Client().Service.Enable)
 }
 
 // ServiceDisable creates a step that runs Service.Disable on the target: make a service that osapi.
@@ -946,30 +508,14 @@ func (o *Orchestrator) ServiceDisable(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "disable-service", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-			return c.Service.Disable(ctx, target, name)
-		},
-	)
+	return HostStep(o, "disable-service", Write, target, name, o.Client().Service.Disable)
 }
 
 // PackageList creates a step that runs Package.List on the target: list the packages installed on the.
 func (o *Orchestrator) PackageList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-package", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PackageInstalled]], error) {
-			return c.Package.List(ctx, target)
-		},
-	)
+	return HostStep(o, "list-package", Read, target, struct{}{}, noInput(o.Client().Package.List))
 }
 
 // PackageGet creates a step that runs Package.Get on the target: get one installed package.
@@ -977,15 +523,7 @@ func (o *Orchestrator) PackageGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-package", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PackageInstalled]], error) {
-			return c.Package.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-package", Read, target, name, o.Client().Package.Get)
 }
 
 // PackageCreate creates a step that runs Package.Create on the target: install a package.
@@ -993,15 +531,7 @@ func (o *Orchestrator) PackageCreate(
 	target string,
 	input osapi.PackageCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-package", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PackageResult]], error) {
-			return c.Package.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-package", Write, target, input, o.Client().Package.Create)
 }
 
 // PackageDelete creates a step that runs Package.Delete on the target: remove a package.
@@ -1009,29 +539,20 @@ func (o *Orchestrator) PackageDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-package", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PackageResult]], error) {
-			return c.Package.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-package", Write, target, name, o.Client().Package.Delete)
 }
 
 // PackageUpdatesList creates a step that runs PackageUpdates.List on the target: list the packages the index has.
 func (o *Orchestrator) PackageUpdatesList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-package-updates", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PackageUpdatesAvailable]], error) {
-			return c.PackageUpdates.List(ctx, target)
-		},
+	return HostStep(
+		o,
+		"list-package-updates",
+		Read,
+		target,
+		struct{}{},
+		noInput(o.Client().PackageUpdates.List),
 	)
 }
 
@@ -1039,14 +560,13 @@ func (o *Orchestrator) PackageUpdatesList(
 func (o *Orchestrator) PackageUpdatesUpdate(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "update-package-updates", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PackageUpdatesResult]], error) {
-			return c.PackageUpdates.Update(ctx, target)
-		},
+	return HostStep(
+		o,
+		"update-package-updates",
+		Write,
+		target,
+		struct{}{},
+		noInput(o.Client().PackageUpdates.Update),
 	)
 }
 
@@ -1054,15 +574,7 @@ func (o *Orchestrator) PackageUpdatesUpdate(
 func (o *Orchestrator) UserList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-user", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserAccount]], error) {
-			return c.User.List(ctx, target)
-		},
-	)
+	return HostStep(o, "list-user", Read, target, struct{}{}, noInput(o.Client().User.List))
 }
 
 // UserGet creates a step that runs User.Get on the target: get one user.
@@ -1070,15 +582,7 @@ func (o *Orchestrator) UserGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-user", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserAccount]], error) {
-			return c.User.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-user", Read, target, name, o.Client().User.Get)
 }
 
 // UserCreate creates a step that runs User.Create on the target: add a user.
@@ -1086,15 +590,7 @@ func (o *Orchestrator) UserCreate(
 	target string,
 	input osapi.UserCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-user", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserResult]], error) {
-			return c.User.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-user", Write, target, input, o.Client().User.Create)
 }
 
 // UserUpdate creates a step that runs User.Update on the target: change a user.
@@ -1102,15 +598,7 @@ func (o *Orchestrator) UserUpdate(
 	target string,
 	input osapi.UserUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-user", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserResult]], error) {
-			return c.User.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-user", Write, target, input, o.Client().User.Update)
 }
 
 // UserDelete creates a step that runs User.Delete on the target: remove a user.
@@ -1118,15 +606,7 @@ func (o *Orchestrator) UserDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-user", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserResult]], error) {
-			return c.User.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-user", Write, target, name, o.Client().User.Delete)
 }
 
 // UserPasswordUpdate creates a step that runs UserPassword.Update on the target: set the password of a user.
@@ -1134,15 +614,7 @@ func (o *Orchestrator) UserPasswordUpdate(
 	target string,
 	input osapi.UserPasswordUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-user-password", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserPasswordResult]], error) {
-			return c.UserPassword.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-user-password", Write, target, input, o.Client().UserPassword.Update)
 }
 
 // UserSSHKeyList creates a step that runs UserSSHKey.List on the target: list the authorized SSH keys of a.
@@ -1150,15 +622,7 @@ func (o *Orchestrator) UserSSHKeyList(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "list-user-ssh-key", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserSshkeyKey]], error) {
-			return c.UserSSHKey.List(ctx, target, name)
-		},
-	)
+	return HostStep(o, "list-user-ssh-key", Read, target, name, o.Client().UserSSHKey.List)
 }
 
 // UserSSHKeyCreate creates a step that runs UserSSHKey.Create on the target: add an authorized SSH key to a.
@@ -1166,15 +630,7 @@ func (o *Orchestrator) UserSSHKeyCreate(
 	target string,
 	input osapi.UserSSHKeyCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-user-ssh-key", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserSshkeyResult]], error) {
-			return c.UserSSHKey.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-user-ssh-key", Write, target, input, o.Client().UserSSHKey.Create)
 }
 
 // UserSSHKeyDelete creates a step that runs UserSSHKey.Delete on the target: remove an authorized SSH key.
@@ -1182,30 +638,14 @@ func (o *Orchestrator) UserSSHKeyDelete(
 	target string,
 	input osapi.UserSSHKeyDeleteInput,
 ) *Step {
-	return collectionStep(
-		o, "delete-user-ssh-key", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.UserSshkeyResult]], error) {
-			return c.UserSSHKey.Delete(ctx, target, input)
-		},
-	)
+	return HostStep(o, "delete-user-ssh-key", Write, target, input, o.Client().UserSSHKey.Delete)
 }
 
 // GroupList creates a step that runs Group.List on the target: list the groups of the host.
 func (o *Orchestrator) GroupList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-group", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.GroupAccount]], error) {
-			return c.Group.List(ctx, target)
-		},
-	)
+	return HostStep(o, "list-group", Read, target, struct{}{}, noInput(o.Client().Group.List))
 }
 
 // GroupGet creates a step that runs Group.Get on the target: get one group.
@@ -1213,15 +653,7 @@ func (o *Orchestrator) GroupGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-group", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.GroupAccount]], error) {
-			return c.Group.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-group", Read, target, name, o.Client().Group.Get)
 }
 
 // GroupCreate creates a step that runs Group.Create on the target: add a group.
@@ -1229,15 +661,7 @@ func (o *Orchestrator) GroupCreate(
 	target string,
 	input osapi.GroupCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-group", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.GroupResult]], error) {
-			return c.Group.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-group", Write, target, input, o.Client().Group.Create)
 }
 
 // GroupUpdate creates a step that runs Group.Update on the target: set the members of a group.
@@ -1245,15 +669,7 @@ func (o *Orchestrator) GroupUpdate(
 	target string,
 	input osapi.GroupUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-group", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.GroupResult]], error) {
-			return c.Group.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-group", Write, target, input, o.Client().Group.Update)
 }
 
 // GroupDelete creates a step that runs Group.Delete on the target: remove a group.
@@ -1261,29 +677,20 @@ func (o *Orchestrator) GroupDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-group", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.GroupResult]], error) {
-			return c.Group.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-group", Write, target, name, o.Client().Group.Delete)
 }
 
 // CertificateList creates a step that runs Certificate.List on the target: list the certificate authorities.
 func (o *Orchestrator) CertificateList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-certificate", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.CertificateEntry]], error) {
-			return c.Certificate.List(ctx, target)
-		},
+	return HostStep(
+		o,
+		"list-certificate",
+		Read,
+		target,
+		struct{}{},
+		noInput(o.Client().Certificate.List),
 	)
 }
 
@@ -1292,15 +699,7 @@ func (o *Orchestrator) CertificateGet(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "get-certificate", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.CertificateEntry]], error) {
-			return c.Certificate.Get(ctx, target, name)
-		},
-	)
+	return HostStep(o, "get-certificate", Read, target, name, o.Client().Certificate.Get)
 }
 
 // CertificateCreate creates a step that runs Certificate.Create on the target: add a certificate authority to.
@@ -1308,15 +707,7 @@ func (o *Orchestrator) CertificateCreate(
 	target string,
 	input osapi.CertificateCreateInput,
 ) *Step {
-	return collectionStep(
-		o, "create-certificate", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.CertificateResult]], error) {
-			return c.Certificate.Create(ctx, target, input)
-		},
-	)
+	return HostStep(o, "create-certificate", Write, target, input, o.Client().Certificate.Create)
 }
 
 // CertificateUpdate creates a step that runs Certificate.Update on the target: write a certificate authority.
@@ -1324,15 +715,7 @@ func (o *Orchestrator) CertificateUpdate(
 	target string,
 	input osapi.CertificateUpdateInput,
 ) *Step {
-	return collectionStep(
-		o, "update-certificate", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.CertificateResult]], error) {
-			return c.Certificate.Update(ctx, target, input)
-		},
-	)
+	return HostStep(o, "update-certificate", Write, target, input, o.Client().Certificate.Update)
 }
 
 // CertificateDelete creates a step that runs Certificate.Delete on the target: remove a certificate.
@@ -1340,30 +723,14 @@ func (o *Orchestrator) CertificateDelete(
 	target string,
 	name string,
 ) *Step {
-	return collectionStep(
-		o, "delete-certificate", writes,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.CertificateResult]], error) {
-			return c.Certificate.Delete(ctx, target, name)
-		},
-	)
+	return HostStep(o, "delete-certificate", Write, target, name, o.Client().Certificate.Delete)
 }
 
 // ProcessList creates a step that runs Process.List on the target: list the processes of the host.
 func (o *Orchestrator) ProcessList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-process", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ProcessEntry]], error) {
-			return c.Process.List(ctx, target)
-		},
-	)
+	return HostStep(o, "list-process", Read, target, struct{}{}, noInput(o.Client().Process.List))
 }
 
 // ProcessGet creates a step that runs Process.Get on the target: get one process.
@@ -1371,15 +738,7 @@ func (o *Orchestrator) ProcessGet(
 	target string,
 	pid int,
 ) *Step {
-	return collectionStep(
-		o, "get-process", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ProcessEntry]], error) {
-			return c.Process.Get(ctx, target, pid)
-		},
-	)
+	return HostStep(o, "get-process", Read, target, pid, o.Client().Process.Get)
 }
 
 // ProcessSignal creates a step that runs Process.Signal on the target: send a signal to a process.
@@ -1387,15 +746,7 @@ func (o *Orchestrator) ProcessSignal(
 	target string,
 	input osapi.ProcessSignalInput,
 ) *Step {
-	return collectionStep(
-		o, "signal-process", unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.ProcessResult]], error) {
-			return c.Process.Signal(ctx, target, input)
-		},
-	)
+	return HostStep(o, "signal-process", UnsafeWrite, target, input, o.Client().Process.Signal)
 }
 
 // PowerReboot creates a step that runs Power.Reboot on the target: reboot the host.
@@ -1403,15 +754,7 @@ func (o *Orchestrator) PowerReboot(
 	target string,
 	input osapi.PowerRebootInput,
 ) *Step {
-	return collectionStep(
-		o, "reboot-power", unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PowerResult]], error) {
-			return c.Power.Reboot(ctx, target, input)
-		},
-	)
+	return HostStep(o, "reboot-power", UnsafeWrite, target, input, o.Client().Power.Reboot)
 }
 
 // PowerShutdown creates a step that runs Power.Shutdown on the target: shut the host down.
@@ -1419,15 +762,7 @@ func (o *Orchestrator) PowerShutdown(
 	target string,
 	input osapi.PowerShutdownInput,
 ) *Step {
-	return collectionStep(
-		o, "shutdown-power", unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.PowerResult]], error) {
-			return c.Power.Shutdown(ctx, target, input)
-		},
-	)
+	return HostStep(o, "shutdown-power", UnsafeWrite, target, input, o.Client().Power.Shutdown)
 }
 
 // LogList creates a step that runs Log.List on the target: list the entries of the journal.
@@ -1435,28 +770,19 @@ func (o *Orchestrator) LogList(
 	target string,
 	params osapi.LogListParams,
 ) *Step {
-	return collectionStep(
-		o, "list-log", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.LogEntry]], error) {
-			return c.Log.List(ctx, target, params)
-		},
-	)
+	return HostStep(o, "list-log", Read, target, params, o.Client().Log.List)
 }
 
 // LogSourceList creates a step that runs LogSource.List on the target: list the sources of the journal.
 func (o *Orchestrator) LogSourceList(
 	target string,
 ) *Step {
-	return collectionStep(
-		o, "list-log-source", reads(target),
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.LogSourceSource]], error) {
-			return c.LogSource.List(ctx, target)
-		},
+	return HostStep(
+		o,
+		"list-log-source",
+		Read,
+		target,
+		struct{}{},
+		noInput(o.Client().LogSource.List),
 	)
 }

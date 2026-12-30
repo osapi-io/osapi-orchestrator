@@ -2,9 +2,10 @@
 
 Use `TaskFunc` to put custom logic into a plan. The function receives the OSAPI
 client and the results of the steps that ran before. It returns a typed
-`*orchestrator.Result`. Use `TaskFunc` for an operation that has no typed
-constructor. The client gives full access to the SDK, so you can call each API
-endpoint.
+`*orchestrator.Result`. The client gives full access to the SDK, so you can call
+each API endpoint. For an SDK call on hosts that has no typed constructor, such
+as a method of an extension, use [`HostStep`](extension-step.md). It gives the
+step a kind and a host result for each row, as a built-in step has.
 
 ## Usage
 

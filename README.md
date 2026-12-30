@@ -60,6 +60,7 @@ DAG-based plans with typed results, guards, retry, and discovery.
 | [File Workflow](docs/features/file-workflow.md)   | Upload, deploy, drift check, undeploy          |
 | [Result Decode](docs/features/result-decode.md)   | Decode step results into typed structs         |
 | [TaskFunc](docs/features/task-func.md)            | Custom logic that can read earlier results     |
+| [Extension Step](docs/features/extension-step.md) | A typed host step for a method of an extension |
 
 Refer to the [DSL reference](docs/features/README.md) for guards, predicates,
 error strategies, and typed result tables.

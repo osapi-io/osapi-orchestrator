@@ -34,86 +34,99 @@ import (
 	"github.com/osapi-io/osapi-orchestrator/internal/engine"
 )
 
-// hostCall is an SDK call that answers with one row for each host.
-type hostCall[T any] func(
+// HostCall is an SDK call on the hosts of a target, with the input In. It
+// answers with one row of Out for each host. A method of a service of the
+// SDK, such as c.Hostname.Update, is a HostCall, and so is a method of the
+// typed client of an extension.
+type HostCall[In, Out any] func(
 	ctx context.Context,
-	c *osapi.Client,
-) (*osapi.Response[osapi.Collection[T]], error)
-
-// stepKind is what a host step does on its hosts: it reads, as a get or a
-// list does, or it writes. An unsafe write is not idempotent, so the runner
-// retries it only when the step asks with RetryUnsafe.
-type stepKind struct {
-	read   bool
-	unsafe bool
-	// target is the target of a read, which names the host of a 404.
-	target string
-}
-
-// reads is the kind of a step that reads target.
-func reads(
 	target string,
-) stepKind {
-	return stepKind{read: true, target: target}
-}
+	input In,
+) (*osapi.Response[osapi.Collection[Out]], error)
 
-// The kinds of a step that writes: an idempotent write, and one that is not.
-var (
-	writes      = stepKind{}
-	unsafeWrite = stepKind{unsafe: true}
+// StepKind is what a host step does on its hosts. It tells how the step
+// treats a 404, and if a retry can run the step again.
+type StepKind int
+
+const (
+	// Read is a get or a list. A 404 of the reason not_found from one host
+	// is a host result of the status not_found, not a failure.
+	Read StepKind = iota
+	// Write is an idempotent write. A retry can run it again.
+	Write
+	// UnsafeWrite is a write that is not idempotent, such as a reboot. A
+	// retry runs it again only when the step has RetryUnsafe.
+	UnsafeWrite
 )
 
-// collectionStep makes the step of an SDK call that answers with one
-// row for each host. The step is named from prefix, and kind says
-// whether it reads or writes.
-func collectionStep[T any](
+// HostStep creates a step that runs call on the hosts of target, with
+// input. The step is named name, then name-2, as a built-in step is. kind
+// tells if the step reads or writes. The step has a host result for each
+// row of Out, and Decode reads a row into Out.
+func HostStep[In, Out any](
 	o *Orchestrator,
-	prefix string,
-	kind stepKind,
-	call hostCall[T],
+	name string,
+	kind StepKind,
+	target string,
+	input In,
+	call HostCall[In, Out],
 ) *Step {
-	return rowStep(o, prefix, kind, call, hostResultOf[T])
+	return rowStep(o, name, kind, target, input, call, hostResultOf[Out])
 }
 
-// rowStep is collectionStep with the mapping of a row to a host result.
+// noInput is the HostCall of an SDK call that takes no input, such as
+// c.Hostname.Get.
+func noInput[Out any](
+	call func(ctx context.Context, target string) (*osapi.Response[osapi.Collection[Out]], error),
+) HostCall[struct{}, Out] {
+	return func(
+		ctx context.Context,
+		target string,
+		_ struct{},
+	) (*osapi.Response[osapi.Collection[Out]], error) {
+		return call(ctx, target)
+	}
+}
+
+// rowStep is HostStep with the mapping of a row to a host result.
 // A read of one host that the API answers with a 404 of the reason
 // not_found found no item there: it is one host result of the status
 // not_found, which is no failure, as a not_found row of a broadcast is.
 // A write keeps that 404 as its error, because it did not make the change.
-func rowStep[T any](
+func rowStep[In, Out any](
 	o *Orchestrator,
-	prefix string,
-	kind stepKind,
-	call hostCall[T],
-	toHost func(T) (engine.HostResult, error),
+	name string,
+	kind StepKind,
+	target string,
+	input In,
+	call HostCall[In, Out],
+	toHost func(Out) (engine.HostResult, error),
 ) *Step {
-	name := o.nextOpName(prefix)
-
 	task := o.plan.TaskFunc(
-		name,
+		o.nextOpName(name),
 		func(
 			ctx context.Context,
-			c *osapi.Client,
+			_ *osapi.Client,
 		) (*engine.Result, error) {
-			resp, err := call(ctx, c)
+			resp, err := call(ctx, target, input)
 			var notFound *osapi.NotFoundError
-			if kind.read && errors.As(err, &notFound) &&
+			if kind == Read && errors.As(err, &notFound) &&
 				notFound.Reason == types.ReasonNotFound {
 				return &engine.Result{HostResults: []engine.HostResult{{
-					Hostname: kind.target,
+					Hostname: target,
 					Status:   HostStatusNotFound,
 					Error:    notFound.Message,
 				}}}, nil
 			}
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", prefix, err)
+				return nil, fmt.Errorf("%s: %w", name, err)
 			}
 
 			return engine.CollectionResult(resp.Data, resp.RawJSON(), toHost)
 		},
 	)
 
-	if kind.unsafe {
+	if kind == UnsafeWrite {
 		task.SetUnsafe()
 	}
 
@@ -204,14 +217,8 @@ func (o *Orchestrator) CommandExec(
 	input osapi.CommandExecInput,
 ) *Step {
 	return rowStep(
-		o, "run-"+filepath.Base(input.Command), unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.CommandResult]], error) {
-			return c.Command.Exec(ctx, target, input)
-		},
-		commandHostResult,
+		o, "run-"+filepath.Base(input.Command), UnsafeWrite, target, input,
+		o.Client().Command.Exec, commandHostResult,
 	)
 }
 
@@ -228,14 +235,8 @@ func (o *Orchestrator) CommandShell(
 	}
 
 	return rowStep(
-		o, "shell-"+first, unsafeWrite,
-		func(
-			ctx context.Context,
-			c *osapi.Client,
-		) (*osapi.Response[osapi.Collection[osapi.CommandResult]], error) {
-			return c.Command.Shell(ctx, target, input)
-		},
-		commandHostResult,
+		o, "shell-"+first, UnsafeWrite, target, input,
+		o.Client().Command.Shell, commandHostResult,
 	)
 }
 
