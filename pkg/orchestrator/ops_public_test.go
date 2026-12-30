@@ -26,6 +26,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
@@ -50,12 +51,16 @@ type request struct {
 }
 
 // serve starts a fake controller that answers each request with status
-// and body, and records the requests.
+// and body, and records the requests. A lock guards got, because steps
+// that run in parallel send their requests at the same time.
 func (s *OpsPublicTestSuite) serve(
 	status int,
 	body string,
 ) (*httptest.Server, *[]request) {
-	var got []request
+	var (
+		mu  sync.Mutex
+		got []request
+	)
 
 	server := httptest.NewServer(http.HandlerFunc(func(
 		w http.ResponseWriter,
@@ -63,7 +68,9 @@ func (s *OpsPublicTestSuite) serve(
 	) {
 		b, err := io.ReadAll(r.Body)
 		s.NoError(err)
+		mu.Lock()
 		got = append(got, request{method: r.Method, path: r.URL.Path, body: string(b)})
+		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))
