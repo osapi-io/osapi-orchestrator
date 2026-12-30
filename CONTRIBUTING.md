@@ -59,7 +59,8 @@ just deps
   for each operation, such as `HostnameGet` and `CommandExec`, and uses the SDK
   types directly, such as `osapi.HostnameEntry` and `osapi.AgentInfo`.
   - `orchestrator.go`. `New`, `Run`, `TaskFunc`.
-  - `ops.go`. The step helpers and the controller operations.
+  - `ops.go`. `HostStep`, the one constructor of a host step, and the controller
+    operations.
   - `ops_hosts.go`. One constructor for each SDK call to the hosts.
   - `step.go`. Step chaining: guards, retry and ordering.
   - `retry.go`. `Permanent` and `Retryable`, which tell if a retry can fix an
@@ -384,15 +385,7 @@ func (o *Orchestrator) ServiceStart(
     target string,
     name string,
 ) *Step {
-    return collectionStep(
-        o, "start-service", false,
-        func(
-            ctx context.Context,
-            c *osapi.Client,
-        ) (*osapi.Response[osapi.Collection[osapi.ServiceResult]], error) {
-            return c.Service.Start(ctx, target, name)
-        },
-    )
+    return HostStep(o, "start-service", Write, target, name, o.Client().Service.Start)
 }
 ```
 
@@ -400,11 +393,16 @@ Rules:
 
 - The step name is the method and the service in kebab case, such as
   `start-service` or `create-interface-route`.
-- `collectionStep` reads the hostname, status, changed and error fields of each
-  row through its JSON. A row that needs more, such as the exit code of a
-  command, uses `rowStep` with its own mapper.
-- Pass `true` for an operation that is not idempotent, such as a restart or a
-  reboot. `Retry` then does not run it again unless the step adds `RetryUnsafe`.
+- Each host operation uses `HostStep`, the constructor that an extension also
+  uses. It reads the hostname, status, changed and error fields of each row
+  through its JSON. A row that needs more, such as the exit code of a command,
+  uses `rowStep` with its own mapper.
+- Give the kind of the operation: `Read` for a get or a list, `Write` for an
+  idempotent write, and `UnsafeWrite` for an operation that is not idempotent,
+  such as a restart or a reboot. `Retry` does not run an `UnsafeWrite` again
+  unless the step adds `RetryUnsafe`.
+- An SDK call that takes no input goes through `noInput`, with `struct{}{}` as
+  the input.
 
 ### Step 2: tests
 

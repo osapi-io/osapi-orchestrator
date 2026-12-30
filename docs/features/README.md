@@ -125,6 +125,7 @@ step that ran. The steps that did not run are in it as skipped, with the reason
 | [Error Recovery](error-recovery.md) | The Continue strategy with OnlyIfFailed cleanup               |
 | [Broadcast](broadcast.md)           | Results for each host from `_all` and label targets           |
 | [TaskFunc](task-func.md)            | Custom logic in a plan                                        |
+| [Extension Step](extension-step.md) | A typed host step for a method of an extension                |
 | [Result Decode](result-decode.md)   | How to decode and examine results after the plan runs         |
 | [File Workflow](file-workflow.md)   | Upload, deploy, and verify a file                             |
 | [Discovery](discovery.md)           | Agent discovery, GroupByFact, predicates                      |
