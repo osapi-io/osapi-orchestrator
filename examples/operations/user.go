@@ -54,7 +54,7 @@ func main() {
 	// Cleanup any leftover user from a previous run.
 	oc := orchestrator.New(url, token)
 	oc.UserDelete("_any", username).ContinueOnError()
-	oc.Run(context.Background()) //nolint:errcheck
+	_, _ = oc.Run(context.Background())
 
 	// List → create → get → update → add key → list keys → remove key →
 	// change password → delete.

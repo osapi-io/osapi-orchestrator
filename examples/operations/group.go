@@ -51,7 +51,7 @@ func main() {
 	// Cleanup any leftover group from a previous run.
 	oc := orchestrator.New(url, token)
 	oc.GroupDelete("_any", groupName).ContinueOnError()
-	oc.Run(context.Background()) //nolint:errcheck
+	_, _ = oc.Run(context.Background())
 
 	// List → create → get → update → delete.
 	o := orchestrator.New(url, token)

@@ -61,7 +61,7 @@ func main() {
 	// Cleanup any leftover package from a previous run.
 	oc := orchestrator.New(url, token)
 	oc.PackageDelete("_any", pkg).ContinueOnError()
-	oc.Run(context.Background()) //nolint:errcheck
+	_, _ = oc.Run(context.Background())
 
 	// List → install → get → list updates → update → remove.
 	o := orchestrator.New(url, token)

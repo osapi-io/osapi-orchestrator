@@ -69,8 +69,7 @@ func main() {
 	o1 := newOrchestrator(url, token)
 	o1.CommandShell("_any", osapi.CommandShellInput{Command: "rm -f /tmp/app-config.yaml"}).
 		ContinueOnError()
-	//nolint:errcheck
-	o1.Run(context.Background()) //nolint:errcheck
+	_, _ = o1.Run(context.Background())
 
 	// Phase 2: first deploy, upload + deploy + verify (expect changed).
 	fmt.Println("\n=== Phase 2: First deploy (expect changed) ===")

@@ -60,7 +60,7 @@ func main() {
 	// Cleanup any leftover parameter from a previous run.
 	oc := orchestrator.New(url, token)
 	oc.SysctlDelete("_any", key).ContinueOnError()
-	oc.Run(context.Background()) //nolint:errcheck
+	_, _ = oc.Run(context.Background())
 
 	// List → create → get → update → delete.
 	o := orchestrator.New(url, token)

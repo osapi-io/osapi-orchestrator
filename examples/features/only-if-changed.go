@@ -60,7 +60,7 @@ func main() {
 	o1 := orchestrator.New(url, token)
 	o1.CommandShell("_any", osapi.CommandShellInput{Command: "rm -f /tmp/only-if-changed.txt"}).
 		ContinueOnError()
-	o1.Run(context.Background()) //nolint:errcheck
+	_, _ = o1.Run(context.Background())
 
 	// Phase 2: Deploy (expect changed, post-deploy runs)
 	fmt.Println("\n=== Phase 2: Deploy file (expect changed, post-deploy runs) ===")
@@ -103,5 +103,5 @@ func main() {
 	o4 := orchestrator.New(url, token)
 	o4.CommandShell("_any", osapi.CommandShellInput{Command: "rm -f /tmp/only-if-changed.txt"}).
 		ContinueOnError()
-	o4.Run(context.Background()) //nolint:errcheck
+	_, _ = o4.Run(context.Background())
 }

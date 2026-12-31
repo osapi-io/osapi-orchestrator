@@ -65,7 +65,7 @@ WantedBy=multi-user.target
 	oc.ServiceDisable("_any", svcName).ContinueOnError()
 	oc.ServiceStop("_any", svcName).ContinueOnError()
 	oc.ServiceDelete("_any", svcName).ContinueOnError()
-	oc.Run(context.Background()) //nolint:errcheck
+	_, _ = oc.Run(context.Background())
 
 	// Upload → create → start → enable → get → disable → stop → delete.
 	o := orchestrator.New(url, token)

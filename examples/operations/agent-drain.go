@@ -81,7 +81,7 @@ func main() {
 	// Cleanup: ensure the agent is undrained from any previous run.
 	oc := orchestrator.New(url, token)
 	oc.AgentUndrain(host).ContinueOnError()
-	oc.Run(context.Background()) //nolint:errcheck
+	_, _ = oc.Run(context.Background())
 
 	// Drain → maintenance → undrain.
 	o2 := orchestrator.New(url, token)
