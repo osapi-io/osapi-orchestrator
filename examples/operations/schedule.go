@@ -62,7 +62,7 @@ func main() {
 	// Cleanup any leftover entry from a previous run.
 	oc := orchestrator.New(url, token)
 	oc.ScheduleDelete("_any", "daily-cleanup").ContinueOnError()
-	oc.Run(context.Background()) //nolint:errcheck
+	_, _ = oc.Run(context.Background())
 
 	// Create → inspect → delete in one plan.
 	o := orchestrator.New(url, token)
