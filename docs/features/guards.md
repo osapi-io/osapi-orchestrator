@@ -99,7 +99,7 @@ of the dependencies:
 | `OnlyIfAnyHostChanged`  | Any host in any dependency has `Changed == true`                  |
 | `OnlyIfAllHostsChanged` | Every host in every dependency has `Changed == true`              |
 
-### Skipped, not found and failed
+### Skipped, not found, pending and failed
 
 - **Skipped** (`Status == "skipped"`) means that the host does not support the
   operation (for example, `ErrUnsupported` on Darwin). This is NOT an error. It
@@ -109,13 +109,19 @@ of the dependencies:
   host gets it from a 404 with the reason `not_found` too. This is NOT an error.
   Only a read, a get or a list, gives it: a write or an action on an item that
   is not there fails.
+- **Pending** (`Status == "pending"`) means that a change that can cut the host
+  off, such as a DNS or an interface write, ran and waits for the controller to
+  confirm it. The rescue on the host rolls it back when no confirm comes. Its
+  `Error` tells when the rescue starts. This is NOT an error.
 - **Failed** (`Status == "failed"`) means that the agent tried the operation and
   got an error. This IS an error.
-- The two failure guards count a host as failed if its `Status` is `failed`.
-  They also count a host as failed if its `Error` is not empty and its `Status`
-  is not `skipped` or `not_found`.
-- Thus a skipped or not found host never triggers a failure guard, even if it
-  has an `Error`.
+- **Timeout** (`Status == "timeout"`) means that the host did not answer, so
+  nobody knows whether the operation ran there. This IS an error.
+- The two failure guards count a host as failed if its `Status` is `failed` or
+  `timeout`. They also count a host as failed if its `Error` is not empty and
+  its `Status` is not `skipped`, `not_found` or `pending`.
+- Thus a skipped, not found or pending host never triggers a failure guard, even
+  if it has an `Error`.
 
 Special cases:
 
