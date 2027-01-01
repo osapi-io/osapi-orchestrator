@@ -5,7 +5,7 @@ go 1.27.3
 replace github.com/osapi-io/osapi-orchestrator => ../..
 
 require (
-	github.com/osapi-io/osapi v0.4.0
+	github.com/osapi-io/osapi v0.4.1
 	github.com/osapi-io/osapi-orchestrator v0.0.0-00010101000000-000000000000
 )
 

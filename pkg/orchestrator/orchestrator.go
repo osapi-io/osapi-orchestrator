@@ -69,9 +69,9 @@ func New(
 	}
 }
 
-// Client returns the client of osapi that each step of the plan uses. Give
-// it to the typed client of an extension, to make the HostCall of a
-// HostStep.
+// Client returns the client of osapi that each step of the plan uses. The
+// call of a step of an extension sends its request with it, as the HostCall
+// of a HostStep.
 func (o *Orchestrator) Client() *osapi.Client {
 	return o.plan.Client()
 }

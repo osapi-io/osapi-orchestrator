@@ -19,13 +19,15 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package main shows a plan that calls a typed step of an extension. The
-// extension acme.backup adds a behavior to osapi. An extension module has a
-// typed client on the transport of the SDK, and a step function for each
-// method, such as BackupCreate. A plan calls the step function as it calls a
-// built-in step. Each host row decodes into the typed row.
+// extension acme.backup adds a behavior to osapi. A step function for each
+// method, such as BackupCreate, sends its call on the transport of the SDK. A
+// plan calls the step function as it calls a built-in step. Each host row
+// decodes into the typed row.
 //
-// This example writes the typed client and the step function by hand. The
-// osapi that runs the plan must have the extension in its build.
+// osapi extension generate writes the step function of each method in
+// gen/step of an extension module. This example has no extension module, so
+// it writes the call and the step function by hand. The osapi that runs the
+// plan must have the extension in its build.
 //
 // DAG:
 //
