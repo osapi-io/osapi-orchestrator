@@ -68,7 +68,7 @@ func main() {
 
 	o := orchestrator.New(url, token)
 
-	list := o.InterfaceRouteList("_any", iface).ContinueOnError()
+	list := o.InterfaceRouteList("_any", iface, osapi.InterfaceRouteListParams{}).ContinueOnError()
 
 	// Create → update → delete a test route.
 	create := o.InterfaceRouteCreate("_any", osapi.InterfaceRouteCreateInput{

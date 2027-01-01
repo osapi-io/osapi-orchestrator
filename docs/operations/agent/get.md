@@ -23,7 +23,7 @@ var result osapi.AgentInfo
 err := results.Decode("get-agent", &result)
 ```
 
-Refer to [AgentList](list.md) for all the fields of `AgentResult`.
+Refer to [AgentList](list.md) for all the fields of `AgentInfo`.
 
 ## Idempotency
 

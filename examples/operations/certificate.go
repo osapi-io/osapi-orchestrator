@@ -76,7 +76,7 @@ func main() {
 		Object: "osapi-example-ca.pem",
 	}).After(upload)
 
-	list := o.CertificateList("_any").After(create)
+	list := o.CertificateList("_any", osapi.CertificateListParams{}).After(create)
 
 	update := o.CertificateUpdate("_any", osapi.CertificateUpdateInput{
 		Name:   certName,

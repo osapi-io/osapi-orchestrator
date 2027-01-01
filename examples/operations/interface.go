@@ -61,7 +61,7 @@ func main() {
 
 	o := orchestrator.New(url, token)
 
-	list := o.InterfaceList("_any").ContinueOnError()
+	list := o.InterfaceList("_any", osapi.InterfaceListParams{}).ContinueOnError()
 
 	get := o.InterfaceGet("_any", iface).After(list).ContinueOnError()
 

@@ -106,6 +106,22 @@ func paramsInput[P, Out any](
 	}
 }
 
+// withParams is the HostCall of call with params, for an SDK call that
+// takes an input and params, such as c.UserSSHKey.List.
+func withParams[In, P, Out any](
+	call HostCall[In, P, Out],
+	params P,
+) HostCall[In, struct{}, Out] {
+	return func(
+		ctx context.Context,
+		target string,
+		input In,
+		_ struct{},
+	) (*osapi.Response[osapi.Collection[Out]], error) {
+		return call(ctx, target, input, params)
+	}
+}
+
 // rowStep is HostStep with the mapping of a row to a host result.
 // A read of one host that the API answers with a 404 of the reason
 // not_found found no item there: it is one host result of the status

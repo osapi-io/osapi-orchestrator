@@ -89,7 +89,7 @@ WantedBy=multi-user.target
 		Object: "osapi-example.service",
 	}).After(get)
 
-	list := o.ServiceList("_any").After(update)
+	list := o.ServiceList("_any", osapi.ServiceListParams{}).After(update)
 
 	restart := o.ServiceRestart("_any", svcName).After(list)
 

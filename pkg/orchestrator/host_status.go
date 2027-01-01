@@ -41,4 +41,9 @@ const (
 	// HostStatusTimeout indicates the host did not answer in time, so
 	// nobody knows whether the operation ran there. It is a failure.
 	HostStatusTimeout = string(types.RowStatusTimeout)
+	// HostStatusPending indicates a change that can cut the host off, such
+	// as a DNS or an interface write, ran and waits for the controller to
+	// confirm it. The rescue on the host rolls it back when no confirm
+	// comes. This is NOT an error.
+	HostStatusPending = string(types.RowStatusPending)
 )

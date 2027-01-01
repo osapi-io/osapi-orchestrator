@@ -56,7 +56,7 @@ func main() {
 	// List → create → get → update → delete.
 	o := orchestrator.New(url, token)
 
-	list := o.GroupList("_any")
+	list := o.GroupList("_any", osapi.GroupListParams{})
 
 	create := o.GroupCreate("_any", osapi.GroupCreateInput{
 		Name: groupName,

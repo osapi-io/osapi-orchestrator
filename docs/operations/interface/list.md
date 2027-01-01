@@ -9,14 +9,23 @@ when it has the default route.
 ## Usage
 
 ```go
-step := o.InterfaceList("web-01")
+step := o.InterfaceList("web-01", params)
 ```
 
 ## Parameters
 
-| Parameter | Type     | Description                                                   |
-| --------- | -------- | ------------------------------------------------------------- |
-| `target`  | `string` | Target host: `_any`, `_all`, a hostname, or a label selector. |
+| Parameter | Type                        | Description                                                   |
+| --------- | --------------------------- | ------------------------------------------------------------- |
+| `target`  | `string`                    | Target host: `_any`, `_all`, a hostname, or a label selector. |
+| `params`  | `osapi.InterfaceListParams` | Refer to `InterfaceListParams` below.                         |
+
+### InterfaceListParams
+
+| Field    | Type     | Description                                                                                                                                                                                     |
+| -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NoWait` | `bool`   | NoWait is the no_wait of the query: do not wait for the host: answer 202 at once, with the job ID. osapi client job get reads the result. The target is one host. The zero value leaves it out. |
+| `Match`  | `string` | Match is the match of the query: only the items whose name matches this pattern, such as nginx\*. The zero value leaves it out.                                                                 |
+| `Limit`  | `int`    | Limit is the limit of the query: the most items for each host; 100 when it is not set. The zero value leaves it out.                                                                            |
 
 ## Result
 

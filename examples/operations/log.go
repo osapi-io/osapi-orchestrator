@@ -61,7 +61,7 @@ func main() {
 
 	query := o.LogList("_any", osapi.LogListParams{Limit: lines}).ContinueOnError()
 
-	sources := o.LogSourceList("_any").After(query).ContinueOnError()
+	sources := o.LogSourceList("_any", osapi.LogSourceListParams{}).After(query).ContinueOnError()
 
 	o.LogList("_any", osapi.LogListParams{Unit: "sshd", Limit: lines}).
 		After(sources).ContinueOnError()

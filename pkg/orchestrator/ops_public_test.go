@@ -147,7 +147,7 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 			},
 		},
 		{
-			name:   "FileUpload with force of a new name creates it",
+			name:   "FileUpload with force of a name that is not stored falls back to a POST",
 			status: http.StatusNotFound,
 			body:   `{"error":"file not found"}`,
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
@@ -159,6 +159,19 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 				s.Equal(http.MethodPut, got[0].method)
 				s.Equal(http.MethodPost, got[1].method)
 				s.Equal("/api/file/app.conf", got[1].path)
+			},
+		},
+		{
+			name:   "FileUpload of a name that the controller does not find does not try again",
+			status: http.StatusNotFound,
+			body:   `{"error":"file not found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.FileUpload("app.conf", "raw", []byte("x"))
+			},
+			validateFunc: func(_ *orchestrator.Report, got []request, err error) {
+				s.Require().Error(err)
+				s.Require().Len(got, 1)
+				s.Equal(http.MethodPost, got[0].method)
 			},
 		},
 		{

@@ -66,7 +66,7 @@ func main() {
 	// List → install → get → list updates → update → remove.
 	o := orchestrator.New(url, token)
 
-	list := o.PackageList("_any").ContinueOnError()
+	list := o.PackageList("_any", osapi.PackageListParams{}).ContinueOnError()
 
 	install := o.PackageCreate("_any", osapi.PackageCreateInput{Name: pkg}).
 		After(list).
@@ -74,7 +74,9 @@ func main() {
 
 	get := o.PackageGet("_any", pkg).After(install).ContinueOnError()
 
-	updates := o.PackageUpdatesList("_any").After(get).ContinueOnError()
+	updates := o.PackageUpdatesList("_any", osapi.PackageUpdatesListParams{}).
+		After(get).
+		ContinueOnError()
 
 	update := o.PackageUpdatesUpdate("_any").After(updates).ContinueOnError()
 

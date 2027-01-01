@@ -21,6 +21,7 @@
 package orchestrator
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"maps"
@@ -289,6 +290,9 @@ func (r *lipglossRenderer) printHostResults(
 				msg = "not found: " + hr.Error
 			}
 			status = r.yellow.Render(msg)
+		case HostStatusPending:
+			// The error of a pending row starts with pending already.
+			status = r.yellow.Render(cmp.Or(hr.Error, HostStatusPending))
 		case HostStatusFailed, HostStatusTimeout:
 			msg := hr.Status
 			if hr.Error != "" {

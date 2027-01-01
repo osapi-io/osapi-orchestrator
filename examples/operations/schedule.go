@@ -77,7 +77,7 @@ func main() {
 
 	get := o.ScheduleGet("_any", "daily-cleanup").After(create)
 
-	list := o.ScheduleList("_any").After(get)
+	list := o.ScheduleList("_any", osapi.ScheduleListParams{}).After(get)
 
 	update := o.ScheduleUpdate("_any", osapi.ScheduleUpdateInput{
 		Name:     "daily-cleanup",

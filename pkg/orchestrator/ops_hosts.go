@@ -116,14 +116,15 @@ func (o *Orchestrator) ConnectivityPing(
 // InterfaceList creates a step that runs Interface.List on the target: list the network interfaces of the.
 func (o *Orchestrator) InterfaceList(
 	target string,
+	params osapi.InterfaceListParams,
 ) *Step {
 	return HostStep(
 		o,
 		"list-interface",
 		Read,
 		target,
-		struct{}{},
-		noInput(o.Client().Interface.List),
+		params,
+		paramsInput(o.Client().Interface.List),
 	)
 }
 
@@ -163,8 +164,16 @@ func (o *Orchestrator) InterfaceDelete(
 func (o *Orchestrator) InterfaceRouteList(
 	target string,
 	name string,
+	params osapi.InterfaceRouteListParams,
 ) *Step {
-	return HostStep(o, "list-interface-route", Read, target, name, o.Client().InterfaceRoute.List)
+	return HostStep(
+		o,
+		"list-interface-route",
+		Read,
+		target,
+		name,
+		withParams(o.Client().InterfaceRoute.List, params),
+	)
 }
 
 // InterfaceRouteCreate creates a step that runs InterfaceRoute.Create on the target: add a static route to an.
@@ -311,8 +320,9 @@ func (o *Orchestrator) ImageDelete(
 // ScheduleList creates a step that runs Schedule.List on the target: list the schedules that osapi deployed.
 func (o *Orchestrator) ScheduleList(
 	target string,
+	params osapi.ScheduleListParams,
 ) *Step {
-	return HostStep(o, "list-schedule", Read, target, struct{}{}, noInput(o.Client().Schedule.List))
+	return HostStep(o, "list-schedule", Read, target, params, paramsInput(o.Client().Schedule.List))
 }
 
 // ScheduleGet creates a step that runs Schedule.Get on the target: get one schedule that osapi deployed.
@@ -435,8 +445,9 @@ func (o *Orchestrator) TimezoneUpdate(
 // ServiceList creates a step that runs Service.List on the target: list the services of the host.
 func (o *Orchestrator) ServiceList(
 	target string,
+	params osapi.ServiceListParams,
 ) *Step {
-	return HostStep(o, "list-service", Read, target, struct{}{}, noInput(o.Client().Service.List))
+	return HostStep(o, "list-service", Read, target, params, paramsInput(o.Client().Service.List))
 }
 
 // ServiceGet creates a step that runs Service.Get on the target: get one service.
@@ -514,8 +525,9 @@ func (o *Orchestrator) ServiceDisable(
 // PackageList creates a step that runs Package.List on the target: list the packages installed on the.
 func (o *Orchestrator) PackageList(
 	target string,
+	params osapi.PackageListParams,
 ) *Step {
-	return HostStep(o, "list-package", Read, target, struct{}{}, noInput(o.Client().Package.List))
+	return HostStep(o, "list-package", Read, target, params, paramsInput(o.Client().Package.List))
 }
 
 // PackageGet creates a step that runs Package.Get on the target: get one installed package.
@@ -545,14 +557,15 @@ func (o *Orchestrator) PackageDelete(
 // PackageUpdatesList creates a step that runs PackageUpdates.List on the target: list the packages the index has.
 func (o *Orchestrator) PackageUpdatesList(
 	target string,
+	params osapi.PackageUpdatesListParams,
 ) *Step {
 	return HostStep(
 		o,
 		"list-package-updates",
 		Read,
 		target,
-		struct{}{},
-		noInput(o.Client().PackageUpdates.List),
+		params,
+		paramsInput(o.Client().PackageUpdates.List),
 	)
 }
 
@@ -573,8 +586,9 @@ func (o *Orchestrator) PackageUpdatesUpdate(
 // UserList creates a step that runs User.List on the target: list the users of the host.
 func (o *Orchestrator) UserList(
 	target string,
+	params osapi.UserListParams,
 ) *Step {
-	return HostStep(o, "list-user", Read, target, struct{}{}, noInput(o.Client().User.List))
+	return HostStep(o, "list-user", Read, target, params, paramsInput(o.Client().User.List))
 }
 
 // UserGet creates a step that runs User.Get on the target: get one user.
@@ -621,8 +635,16 @@ func (o *Orchestrator) UserPasswordUpdate(
 func (o *Orchestrator) UserSSHKeyList(
 	target string,
 	name string,
+	params osapi.UserSSHKeyListParams,
 ) *Step {
-	return HostStep(o, "list-user-ssh-key", Read, target, name, o.Client().UserSSHKey.List)
+	return HostStep(
+		o,
+		"list-user-ssh-key",
+		Read,
+		target,
+		name,
+		withParams(o.Client().UserSSHKey.List, params),
+	)
 }
 
 // UserSSHKeyCreate creates a step that runs UserSSHKey.Create on the target: add an authorized SSH key to a.
@@ -644,8 +666,9 @@ func (o *Orchestrator) UserSSHKeyDelete(
 // GroupList creates a step that runs Group.List on the target: list the groups of the host.
 func (o *Orchestrator) GroupList(
 	target string,
+	params osapi.GroupListParams,
 ) *Step {
-	return HostStep(o, "list-group", Read, target, struct{}{}, noInput(o.Client().Group.List))
+	return HostStep(o, "list-group", Read, target, params, paramsInput(o.Client().Group.List))
 }
 
 // GroupGet creates a step that runs Group.Get on the target: get one group.
@@ -683,14 +706,15 @@ func (o *Orchestrator) GroupDelete(
 // CertificateList creates a step that runs Certificate.List on the target: list the certificate authorities.
 func (o *Orchestrator) CertificateList(
 	target string,
+	params osapi.CertificateListParams,
 ) *Step {
 	return HostStep(
 		o,
 		"list-certificate",
 		Read,
 		target,
-		struct{}{},
-		noInput(o.Client().Certificate.List),
+		params,
+		paramsInput(o.Client().Certificate.List),
 	)
 }
 
@@ -729,8 +753,9 @@ func (o *Orchestrator) CertificateDelete(
 // ProcessList creates a step that runs Process.List on the target: list the processes of the host.
 func (o *Orchestrator) ProcessList(
 	target string,
+	params osapi.ProcessListParams,
 ) *Step {
-	return HostStep(o, "list-process", Read, target, struct{}{}, noInput(o.Client().Process.List))
+	return HostStep(o, "list-process", Read, target, params, paramsInput(o.Client().Process.List))
 }
 
 // ProcessGet creates a step that runs Process.Get on the target: get one process.
@@ -776,13 +801,14 @@ func (o *Orchestrator) LogList(
 // LogSourceList creates a step that runs LogSource.List on the target: list the sources of the journal.
 func (o *Orchestrator) LogSourceList(
 	target string,
+	params osapi.LogSourceListParams,
 ) *Step {
 	return HostStep(
 		o,
 		"list-log-source",
 		Read,
 		target,
-		struct{}{},
-		noInput(o.Client().LogSource.List),
+		params,
+		paramsInput(o.Client().LogSource.List),
 	)
 }

@@ -406,7 +406,10 @@ Rules:
 - An SDK call that takes no input goes through `noInput`, with `struct{}{}` as
   the input.
 - An SDK call whose only input is its params, such as `Docker.List`, goes
-  through `paramsInput`. The params of the operation are its input.
+  through `paramsInput`. The params of the operation are its input. Thus each
+  list takes the params of its SDK call, such as `Match` and `Limit`.
+- An SDK call that takes an input and params, such as `UserSSHKey.List`, goes
+  through `withParams`, with the params of the operation.
 
 ### Step 2: tests
 
