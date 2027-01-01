@@ -48,19 +48,19 @@ go get github.com/osapi-io/osapi-orchestrator
 The orchestrator has a declarative DSL. You use it to put operations into
 DAG-based plans with typed results, guards, retry, and discovery.
 
-| Feature                                           | Description                                    |
-| ------------------------------------------------- | ---------------------------------------------- |
-| [Step Chaining](docs/features/basic.md)           | Sequential and parallel DAG runs               |
-| [Guards](docs/features/guards.md)                 | Conditional steps (When, OnlyIfChanged...)     |
-| [Error Recovery](docs/features/error-recovery.md) | Continue strategy with OnlyIfFailed cleanup    |
-| [Broadcast](docs/features/broadcast.md)           | A result for each host of `_all`/label targets |
-| [Host Status](docs/features/guards.md)            | Skipped, not found and failed for each host    |
-| [Retry](docs/features/retry.md)                   | Automatic retry with exponential backoff       |
-| [Discovery](docs/features/discovery.md)           | Find agents by OS, arch, labels, conditions    |
-| [File Workflow](docs/features/file-workflow.md)   | Upload, deploy, drift check, undeploy          |
-| [Result Decode](docs/features/result-decode.md)   | Decode step results into typed structs         |
-| [TaskFunc](docs/features/task-func.md)            | Custom logic that can read earlier results     |
-| [Extension Step](docs/features/extension-step.md) | A typed host step for a method of an extension |
+| Feature                                           | Description                                          |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| [Step Chaining](docs/features/basic.md)           | Sequential and parallel DAG runs                     |
+| [Guards](docs/features/guards.md)                 | Conditional steps (When, OnlyIfChanged...)           |
+| [Error Recovery](docs/features/error-recovery.md) | Continue strategy with OnlyIfFailed cleanup          |
+| [Broadcast](docs/features/broadcast.md)           | A result for each host of `_all`/label targets       |
+| [Host Status](docs/features/guards.md)            | Skipped, not found, pending and failed for each host |
+| [Retry](docs/features/retry.md)                   | Automatic retry with exponential backoff             |
+| [Discovery](docs/features/discovery.md)           | Find agents by OS, arch, labels, conditions          |
+| [File Workflow](docs/features/file-workflow.md)   | Upload, deploy, drift check, undeploy                |
+| [Result Decode](docs/features/result-decode.md)   | Decode step results into typed structs               |
+| [TaskFunc](docs/features/task-func.md)            | Custom logic that can read earlier results           |
+| [Extension Step](docs/features/extension-step.md) | A typed host step for a method of an extension       |
 
 Refer to the [DSL reference](docs/features/README.md) for guards, predicates,
 error strategies, and typed result tables.

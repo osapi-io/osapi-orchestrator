@@ -2,10 +2,12 @@
 
 Stop the management of a kernel parameter.
 
-Removes the file that osapi wrote for it and reloads with sysctl --system. Then
-a setting for the key in a different file takes effect. If there is no such
-setting, the parameter keeps its current value until the next reboot. A delete
-of a parameter that osapi does not manage reports changed: false.
+Sets the parameter back to the value on the # Before: line of the file that
+osapi wrote for it. Then it removes the file and reloads with sysctl --system.
+When a different file that sysctl --system reads sets the key, the delete puts
+back nothing, and the reload sets the value of that file. Without a # Before:
+line, the parameter keeps its current value until the next reboot. A delete of a
+parameter that osapi does not manage reports changed: false.
 
 ## Usage
 
@@ -30,13 +32,13 @@ var row osapi.SysctlMutationResult
 err := report.Decode("delete-sysctl", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Key`      | `string`          | Parameter name.                                                                                                                                                                                                          |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Key`      | `string`          | Parameter name.                                                                                                                                                                                                                                                                                                                                                      |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

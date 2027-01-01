@@ -529,6 +529,24 @@ func (s *RendererLipglossTestSuite) TestTaskDone() {
 			},
 		},
 		{
+			name: "Host with status pending renders its error, not as an error",
+			result: engine.TaskResult{
+				Name:   "update-dns",
+				Status: engine.StatusChanged,
+				HostResults: []engine.HostResult{
+					{
+						Hostname: "web-03",
+						Status:   "pending",
+						Error:    "pending: the rescue rolls the change back",
+					},
+				},
+			},
+			validateFunc: func(output string) {
+				s.containsAll(output, "[web-03]", "pending: the rescue rolls the change back")
+				s.NotContains(output, "error:")
+			},
+		},
+		{
 			name: "Host with status failed and error renders with failed prefix",
 			result: engine.TaskResult{
 				Name:   "broadcast-failed",

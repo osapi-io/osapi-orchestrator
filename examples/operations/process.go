@@ -55,7 +55,7 @@ func main() {
 
 	o := orchestrator.New(url, token)
 
-	list := o.ProcessList("_any")
+	list := o.ProcessList("_any", osapi.ProcessListParams{})
 
 	get := o.ProcessGet("_any", 1).After(list)
 

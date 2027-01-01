@@ -401,8 +401,15 @@ Rules:
   idempotent write, and `UnsafeWrite` for an operation that is not idempotent,
   such as a restart or a reboot. `Retry` does not run an `UnsafeWrite` again
   unless the step adds `RetryUnsafe`.
+- `HostStep` sends the zero value of the params of the SDK call, so the call
+  waits for the rows of its hosts.
 - An SDK call that takes no input goes through `noInput`, with `struct{}{}` as
   the input.
+- An SDK call whose only input is its params, such as `Docker.List`, goes
+  through `paramsInput`. The params of the operation are its input. Thus each
+  list takes the params of its SDK call, such as `Match` and `Limit`.
+- An SDK call that takes an input and params, such as `UserSSHKey.List`, goes
+  through `withParams`, with the params of the operation.
 
 ### Step 2: tests
 

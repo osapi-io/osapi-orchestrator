@@ -92,10 +92,10 @@ type uploadConfig struct {
 	force bool
 }
 
-// WithForce makes FileUpload bypass the SHA-256 pre-check and always
-// upload regardless of whether the content has changed. Without this
-// option FileUpload is idempotent, the SDK compares digests and
-// skips the upload when content is unchanged.
+// WithForce makes FileUpload replace the object that has the name, or
+// create it when the name is new. Without this option FileUpload is
+// idempotent: it skips the upload when the content is unchanged, and
+// other content under the name is a conflict.
 func WithForce() UploadOption {
 	return func(c *uploadConfig) { c.force = true }
 }

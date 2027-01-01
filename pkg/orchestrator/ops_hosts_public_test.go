@@ -133,8 +133,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "DNSDelete",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DNSDelete("web-01", "") },
+			name: "DNSDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.DNSDelete("web-01", osapi.DNSDeleteInput{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodDelete, req.method)
 				s.Equal("delete-dns", task.Name)
@@ -153,8 +155,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "InterfaceList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceList("web-01") },
+			name: "InterfaceList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.InterfaceList("web-01", osapi.InterfaceListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-interface", task.Name)
@@ -193,8 +197,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "InterfaceDelete",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceDelete("web-01", "") },
+			name: "InterfaceDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.InterfaceDelete("web-01", osapi.InterfaceDeleteInput{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodDelete, req.method)
 				s.Equal("delete-interface", task.Name)
@@ -202,8 +208,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "InterfaceRouteList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceRouteList("web-01", "") },
+			name: "InterfaceRouteList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.InterfaceRouteList("web-01", "", osapi.InterfaceRouteListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-interface-route", task.Name)
@@ -368,8 +376,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "ScheduleList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ScheduleList("web-01") },
+			name: "ScheduleList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ScheduleList("web-01", osapi.ScheduleListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-schedule", task.Name)
@@ -528,8 +538,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "ServiceList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ServiceList("web-01") },
+			name: "ServiceList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ServiceList("web-01", osapi.ServiceListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-service", task.Name)
@@ -622,10 +634,14 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "PackageList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageList("web-01") },
+			name: "PackageList sends its params",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.PackageList("web-01", osapi.PackageListParams{Match: "nginx", Limit: 500})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
+				s.Contains(req.query, "match=nginx")
+				s.Contains(req.query, "limit=500")
 				s.Equal("list-package", task.Name)
 				s.False(task.Changed)
 			},
@@ -660,8 +676,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "PackageUpdatesList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.PackageUpdatesList("web-01") },
+			name: "PackageUpdatesList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.PackageUpdatesList("web-01", osapi.PackageUpdatesListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-package-updates", task.Name)
@@ -678,8 +696,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "UserList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserList("web-01") },
+			name: "UserList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.UserList("web-01", osapi.UserListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-user", task.Name)
@@ -738,10 +758,14 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "UserSSHKeyList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.UserSSHKeyList("web-01", "") },
+			name: "UserSSHKeyList sends its input and its params",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.UserSSHKeyList("web-01", "alice", osapi.UserSSHKeyListParams{Limit: 5})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
+				s.Contains(req.path, "/alice/")
+				s.Contains(req.query, "limit=5")
 				s.Equal("list-user-ssh-key", task.Name)
 				s.False(task.Changed)
 			},
@@ -769,8 +793,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "GroupList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.GroupList("web-01") },
+			name: "GroupList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.GroupList("web-01", osapi.GroupListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-group", task.Name)
@@ -818,8 +844,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "CertificateList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.CertificateList("web-01") },
+			name: "CertificateList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.CertificateList("web-01", osapi.CertificateListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-certificate", task.Name)
@@ -867,8 +895,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "ProcessList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.ProcessList("web-01") },
+			name: "ProcessList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.ProcessList("web-01", osapi.ProcessListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-process", task.Name)
@@ -929,8 +959,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "LogSourceList",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.LogSourceList("web-01") },
+			name: "LogSourceList",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.LogSourceList("web-01", osapi.LogSourceListParams{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
 				s.Equal("list-log-source", task.Name)

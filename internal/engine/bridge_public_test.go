@@ -162,6 +162,16 @@ func (s *BridgePublicTestSuite) TestHostFailed() {
 			},
 		},
 		{
+			name: "pending is not a failure, though it carries an error",
+			hr: engine.HostResult{
+				Status: "pending",
+				Error:  "pending: the rescue rolls the change back unless the controller confirms it",
+			},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
 			name: "timeout is a failure",
 			hr:   engine.HostResult{Status: "timeout"},
 			validateFunc: func(got bool) {

@@ -2,9 +2,9 @@
 
 Reboot the host.
 
-Runs shutdown -r -- +N, with N the delay in whole minutes and at least one, so
-the agent can answer before the host goes down. A message goes to the logged-in
-users. Each run changes the host.
+Runs shutdown -r -- +N as root, in the privileged step shutdown, with N the
+delay in whole minutes and at least one, so the agent can answer before the host
+goes down. A message goes to the logged-in users. Each run changes the host.
 
 ## Usage
 
@@ -24,7 +24,7 @@ step := o.PowerReboot("web-01", input)
 | Field     | Type     | Description                                                                  |
 | --------- | -------- | ---------------------------------------------------------------------------- |
 | `Delay`   | `int`    | Seconds before the host goes down. It rounds to whole minutes, at least one. |
-| `Message` | `string` | A message to the logged-in users first.                                      |
+| `Message` | `string` | A message to the logged-in users first, at most 255 bytes.                   |
 
 ## Result
 
@@ -36,14 +36,14 @@ var row osapi.PowerResult
 err := report.Decode("reboot-power", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Action`   | `string`          | reboot or shutdown.                                                                                                                                                                                                      |
-| `Changed`  | `bool`            | Always true: each run changes the host.                                                                                                                                                                                  |
-| `Delay`    | `int`             | Seconds before the host goes down.                                                                                                                                                                                       |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Action`   | `string`          | reboot or shutdown.                                                                                                                                                                                                                                                                                                                                                  |
+| `Changed`  | `bool`            | Always true: each run changes the host.                                                                                                                                                                                                                                                                                                                              |
+| `Delay`    | `int`             | Seconds before the host goes down.                                                                                                                                                                                                                                                                                                                                   |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Retries
 

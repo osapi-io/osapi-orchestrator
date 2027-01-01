@@ -68,11 +68,13 @@ type BackupService struct {
 	client *osapi.Client
 }
 
-// Create makes a backup on the hosts of the target.
+// Create makes a backup on the hosts of the target. It has no optional
+// parameters, so its params are struct{}.
 func (s *BackupService) Create(
 	ctx context.Context,
 	hostname string,
 	input BackupCreateInput,
+	_ struct{},
 ) (*osapi.Response[osapi.Collection[BackupResult]], error) {
 	body, err := json.Marshal(input)
 	if err != nil {

@@ -2,10 +2,13 @@
 
 Remove an authorized SSH key of a user.
 
-Removes each line of the key with the fingerprint from ~/.ssh/authorized_keys of
-the user, and keeps the other lines as they are. A key that the file does not
-have, a user with no file, or a user that the host does not have, changes
-nothing. It runs on the Debian family only, and elsewhere reports skipped.
+Root removes each line of the key with the fingerprint, in the privileged step
+remove, from ~/.ssh/authorized_keys of the user, and keeps the other lines as
+they are. A key that the file does not have, a user with no file, or a user that
+the host does not have, changes nothing. The step writes only the file of a user
+in /home: a user outside it, such as a system user, with no such key changes
+nothing, and one with the key is an error. The file that it writes is owned by
+the user again, so that sshd reads it.
 
 ## Usage
 
@@ -37,13 +40,13 @@ var row osapi.UserSshkeyResult
 err := report.Decode("delete-user-ssh-key", &row)
 ```
 
-| Field         | Type              | Description                                                                                                                                                                                                              |
-| ------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`     | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`       | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Fingerprint` | `string`          | The SHA256 fingerprint of the key.                                                                                                                                                                                       |
-| `Hostname`    | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Status`      | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field         | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`     | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`       | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Fingerprint` | `string`          | The SHA256 fingerprint of the key.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname`    | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Status`      | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

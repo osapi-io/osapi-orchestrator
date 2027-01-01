@@ -3,8 +3,10 @@
 Remove a file that osapi deployed.
 
 Removes the file and keeps its record, marked undeployed, so status reports
-unmanaged. A path that osapi did not deploy, or deleted already, does not change
-and reports changed: false. The object stays in the object store.
+missing. A path that osapi did not deploy, or deleted already, does not change
+and reports changed: false. A path of osapi, and a path outside the write
+allowlist, are refused, as update refuses them. The object stays in the object
+store.
 
 ## Usage
 
@@ -21,9 +23,9 @@ step := o.NodeFileDelete("web-01", input)
 
 ### NodeFileDeleteInput
 
-| Field  | Type     | Description                            |
-| ------ | -------- | -------------------------------------- |
-| `Path` | `string` | Absolute path of the file on the host. |
+| Field  | Type     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Path` | `string` | Absolute path of the file on the host. It is absolute and clean: no . or .. part, no // and no / at its end. It is not a path of osapi, or below one: /usr/local/bin/osapi, /etc/osapi, /var/lib/osapi, /run/osapi, the AppArmor profile /etc/apparmor.d/osapi-agent, and each unit of systemd that starts with osapi-. It is in the write allowlist of file, behaviors.file.writes, or below a path of it: by default /etc/**, /opt/**, /srv/**, /usr/local/etc/**, /usr/local/share/**, /var/lib/**, /var/www/\*\*. |
 
 ## Result
 
@@ -35,13 +37,13 @@ var row osapi.FileDeleteResult
 err := report.Decode("delete-node-file", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Path`     | `string`          | Absolute path of the file.                                                                                                                                                                                               |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Path`     | `string`          | Absolute path of the file.                                                                                                                                                                                                                                                                                                                                           |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

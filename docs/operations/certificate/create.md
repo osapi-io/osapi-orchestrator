@@ -9,7 +9,9 @@ SUSE, /etc/pki/ca-trust/source/anchors on RHEL and Fedora. Then it rebuilds the
 trust store: with update-ca-certificates on the Debian family and SUSE, and with
 update-ca-trust on the others. Alpine reports skipped. A CA that osapi deployed
 already with the same content does not change and reports changed: false. A file
-of that name that osapi did not write is refused. macOS reports skipped.
+of that name that osapi did not write is refused. A CA in the trust store is
+trusted by each program of the host, thus to enable certificate is the same as
+to give root.
 
 ## Usage
 
@@ -41,13 +43,13 @@ var row osapi.CertificateResult
 err := report.Decode("create-certificate", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Name`     | `string`          | The CA.                                                                                                                                                                                                                  |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Name`     | `string`          | The CA.                                                                                                                                                                                                                                                                                                                                                              |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

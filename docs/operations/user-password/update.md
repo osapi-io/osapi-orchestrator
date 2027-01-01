@@ -2,11 +2,12 @@
 
 Set the password of a user.
 
-Sets the password with chpasswd -e, from its hash on standard input. The
-controller hashes the password, so the job and NATS have only the hash. Each
-call makes a new hash, so it always reports changed: true. A user that the host
-does not have is not found. It runs on the Debian family only, and elsewhere
-reports skipped.
+Sets the password with chpasswd -e, from its hash on standard input, in the
+privileged step password of the user behavior, which runs as root. The step
+refuses the user root and each user whose ID is 0. The controller hashes the
+password, so the job and NATS have only the hash. Each call makes a new hash, so
+it always reports changed: true. A user that the host does not have is not
+found.
 
 ## Usage
 
@@ -38,13 +39,13 @@ var row osapi.UserPasswordResult
 err := report.Decode("update-user-password", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Name`     | `string`          | The user.                                                                                                                                                                                                                |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Name`     | `string`          | The user.                                                                                                                                                                                                                                                                                                                                                            |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

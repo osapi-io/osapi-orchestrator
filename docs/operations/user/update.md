@@ -4,9 +4,10 @@ Change a user.
 
 Changes what the input gives and the user does not have already, with usermod:
 its shell, its home, which usermod moves the files to, its groups, which replace
-the groups it has, and whether it is locked. The same values report changed:
-false. A user that the host does not have is not found. It runs on the Debian
-family only, and elsewhere reports skipped.
+the groups it has, and whether it is locked. A privileged step runs usermod as
+root, and refuses the user root, each user and group whose ID is 0 and a home
+outside /home. A group that gives root to its members is refused. The same
+values report changed: false. A user that the host does not have is not found.
 
 ## Usage
 
@@ -41,13 +42,13 @@ var row osapi.UserResult
 err := report.Decode("update-user", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Name`     | `string`          | The user.                                                                                                                                                                                                                |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Name`     | `string`          | The user.                                                                                                                                                                                                                                                                                                                                                            |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

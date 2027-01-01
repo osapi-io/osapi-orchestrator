@@ -60,7 +60,7 @@ func main() {
 	// change password → delete.
 	o := orchestrator.New(url, token)
 
-	userList := o.UserList("_any")
+	userList := o.UserList("_any", osapi.UserListParams{})
 
 	create := o.UserCreate("_any", osapi.UserCreateInput{
 		Name:  username,
@@ -79,7 +79,7 @@ func main() {
 		Key:  sshKey,
 	}).After(update)
 
-	listKeys := o.UserSSHKeyList("_any", username).After(addKey)
+	listKeys := o.UserSSHKeyList("_any", username, osapi.UserSSHKeyListParams{}).After(addKey)
 
 	// Use a placeholder fingerprint, in practice you would decode
 	// the key's fingerprint from list-ssh-key results.

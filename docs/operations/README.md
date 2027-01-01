@@ -101,11 +101,11 @@ details of each call.
 
 ### NodeFile
 
-| Operation                             | Description                                         |
-| ------------------------------------- | --------------------------------------------------- |
-| [NodeFileGet](node-file/get.md)       | Show whether a deployed file holds what osapi wrote |
-| [NodeFileUpdate](node-file/update.md) | Deploy an object of the object store to a path      |
-| [NodeFileDelete](node-file/delete.md) | Remove a file that osapi deployed                   |
+| Operation                             | Description                                                 |
+| ------------------------------------- | ----------------------------------------------------------- |
+| [NodeFileGet](node-file/get.md)       | Show whether a deployed file holds what osapi wrote         |
+| [NodeFileUpdate](node-file/update.md) | Deploy an object of the object store, or content, to a path |
+| [NodeFileDelete](node-file/delete.md) | Remove a file that osapi deployed                           |
 
 ### Docker
 
@@ -128,13 +128,13 @@ details of each call.
 
 ### Schedule
 
-| Operation                            | Description                                   |
-| ------------------------------------ | --------------------------------------------- |
-| [ScheduleList](schedule/list.md)     | List the cron entries that osapi deployed     |
-| [ScheduleGet](schedule/get.md)       | Get one cron entry that osapi deployed        |
-| [ScheduleCreate](schedule/create.md) | Deploy a cron entry                           |
-| [ScheduleUpdate](schedule/update.md) | Deploy a cron entry that osapi deployed again |
-| [ScheduleDelete](schedule/delete.md) | Remove a cron entry that osapi deployed       |
+| Operation                            | Description                                 |
+| ------------------------------------ | ------------------------------------------- |
+| [ScheduleList](schedule/list.md)     | List the schedules that osapi deployed      |
+| [ScheduleGet](schedule/get.md)       | Get one schedule that osapi deployed        |
+| [ScheduleCreate](schedule/create.md) | Deploy a schedule                           |
+| [ScheduleUpdate](schedule/update.md) | Deploy a schedule that osapi deployed again |
+| [ScheduleDelete](schedule/delete.md) | Remove a schedule that osapi deployed       |
 
 ### Sysctl
 

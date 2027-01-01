@@ -28,12 +28,12 @@ step := o.FileUpload(
 
 ## Parameters
 
-| Parameter     | Type                | Description                                            |
-| ------------- | ------------------- | ------------------------------------------------------ |
-| `name`        | `string`            | The object name for the stored file.                   |
-| `contentType` | `types.ContentType` | The content type: `"raw"` or `"template"`.             |
-| `data`        | `[]byte`            | The raw file content to upload.                        |
-| `opts`        | `...UploadOption`   | Optional. Use `WithForce()` to skip the SHA-256 check. |
+| Parameter     | Type                | Description                                               |
+| ------------- | ------------------- | --------------------------------------------------------- |
+| `name`        | `string`            | The object name for the stored file.                      |
+| `contentType` | `types.ContentType` | The content type: `"raw"` or `"template"`.                |
+| `data`        | `[]byte`            | The raw file content to upload.                           |
+| `opts`        | `...UploadOption`   | Optional. Use `WithForce()` to replace the object always. |
 
 ## Result type
 
@@ -52,9 +52,11 @@ err := results.Decode("upload-file", &result)
 
 ## Idempotency
 
-**Idempotent by default.** The SDK calculates the SHA-256 hash locally and
-compares it with the stored hash. If the content did not change, the SDK does
-not upload it. To skip this check and always upload, use `WithForce()`.
+**Idempotent by default.** The SDK sends the SHA-256 hash of the content with
+the upload. If the stored object has the same hash, the controller does not read
+the content, and the result has `Changed: false`. Other content under the same
+name is a conflict. To replace the object always, use `WithForce()`. It also
+creates the object when the name is new.
 
 To control the check yourself, use [FileChanged](changed.md) with
 `OnlyIfChanged`:

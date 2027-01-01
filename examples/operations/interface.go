@@ -61,7 +61,7 @@ func main() {
 
 	o := orchestrator.New(url, token)
 
-	list := o.InterfaceList("_any").ContinueOnError()
+	list := o.InterfaceList("_any", osapi.InterfaceListParams{}).ContinueOnError()
 
 	get := o.InterfaceGet("_any", iface).After(list).ContinueOnError()
 
@@ -72,7 +72,9 @@ func main() {
 	update := o.InterfaceUpdate("_any", osapi.InterfaceUpdateInput{Name: "osapi-test0"}).
 		After(create).ContinueOnError()
 
-	o.InterfaceDelete("_any", "osapi-test0").After(update).ContinueOnError()
+	o.InterfaceDelete("_any", osapi.InterfaceDeleteInput{Name: "osapi-test0"}).
+		After(update).
+		ContinueOnError()
 
 	report, err := o.Run(context.Background())
 	if err != nil {
