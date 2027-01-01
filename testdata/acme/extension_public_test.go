@@ -27,11 +27,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/stretchr/testify/suite"
-
 	"example.com/acme/gen/step"
 	"example.com/acme/item"
 	"example.com/acme/item/gen"
+	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/osapi-orchestrator/pkg/orchestrator"
 )
