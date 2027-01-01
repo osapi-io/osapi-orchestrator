@@ -11,7 +11,7 @@ tool (
 
 require (
 	github.com/charmbracelet/lipgloss v1.1.1
-	github.com/osapi-io/osapi v0.4.1-0.20270101100829-07ba2f9c8622
+	github.com/osapi-io/osapi v0.4.1
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/mock v0.6.0
 )
