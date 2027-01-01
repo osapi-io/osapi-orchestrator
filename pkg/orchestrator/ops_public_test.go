@@ -48,6 +48,7 @@ type OpsPublicTestSuite struct {
 type request struct {
 	method string
 	path   string
+	query  string
 	body   string
 }
 
@@ -70,7 +71,12 @@ func (s *OpsPublicTestSuite) serve(
 		b, err := io.ReadAll(r.Body)
 		s.NoError(err)
 		mu.Lock()
-		got = append(got, request{method: r.Method, path: r.URL.Path, body: string(b)})
+		got = append(got, request{
+			method: r.Method,
+			path:   r.URL.Path,
+			query:  r.URL.RawQuery,
+			body:   string(b),
+		})
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)

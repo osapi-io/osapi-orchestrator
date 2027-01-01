@@ -634,12 +634,14 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name: "PackageList",
+			name: "PackageList sends its params",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
-				return o.PackageList("web-01", osapi.PackageListParams{})
+				return o.PackageList("web-01", osapi.PackageListParams{Match: "nginx", Limit: 500})
 			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
+				s.Contains(req.query, "match=nginx")
+				s.Contains(req.query, "limit=500")
 				s.Equal("list-package", task.Name)
 				s.False(task.Changed)
 			},
@@ -756,12 +758,14 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name: "UserSSHKeyList",
+			name: "UserSSHKeyList sends its input and its params",
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
-				return o.UserSSHKeyList("web-01", "", osapi.UserSSHKeyListParams{})
+				return o.UserSSHKeyList("web-01", "alice", osapi.UserSSHKeyListParams{Limit: 5})
 			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodGet, req.method)
+				s.Contains(req.path, "/alice/")
+				s.Contains(req.query, "limit=5")
 				s.Equal("list-user-ssh-key", task.Name)
 				s.False(task.Changed)
 			},
