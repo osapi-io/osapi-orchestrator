@@ -31,8 +31,8 @@ github.com/mattn/go-runewidth v0.0.34 h1:/ycPEArDBhLjLY+ftw9LkAbJXvsBNDvDxKDDDHE
 github.com/mattn/go-runewidth v0.0.34/go.mod h1:3qAiGCV4Koz/yuveO58qUefmUTRm8r0IGEXZ9jeHp/8=
 github.com/muesli/termenv v0.16.0 h1:S5AlUN9dENB57rsbnkPyfdGuWIlkmzJjbFf0Tf5FWUc=
 github.com/muesli/termenv v0.16.0/go.mod h1:ZRfOIKPFDYQoDFF4Olj7/QJbW60Ol/kL1pU3VfY/Cnk=
-github.com/osapi-io/osapi v0.4.0 h1:1zw4e68uVp3P2AhYcuJWeX+FrFONFQJwRmVPRqQrP9M=
-github.com/osapi-io/osapi v0.4.0/go.mod h1:ikfDLKlvNwVP0k/tTzrX7w5skl3gBDnR2/AT5vKIykk=
+github.com/osapi-io/osapi v0.4.1-0.20270101100829-07ba2f9c8622 h1:zzaHbmVgsjBVwmv+BpBb+s0GvTqV+7dvTivGJQHRNws=
+github.com/osapi-io/osapi v0.4.1-0.20270101100829-07ba2f9c8622/go.mod h1:ikfDLKlvNwVP0k/tTzrX7w5skl3gBDnR2/AT5vKIykk=
 github.com/rivo/uniseg v0.4.7 h1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=
 github.com/rivo/uniseg v0.4.7/go.mod h1:FN3SvrM+Zdj16jyLfmOkMNblXMcoc8DfTHruCPUcx88=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=

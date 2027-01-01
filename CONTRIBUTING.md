@@ -366,6 +366,12 @@ The external tests are in a `_test` package next to the code that they test:
 `orchestrator_test` and `engine_test`. Their tables have `validateFunc`
 callbacks.
 
+`just extension-step-check` builds and runs the typed steps that
+`osapi extension generate` writes in `gen/step` of an extension module. It
+generates `testdata/acme` with the osapi of `go.mod`, and runs its plan test
+against a fake API. osapi does not build these steps, so CI runs this check
+here.
+
 ## Adding a new operation
 
 A host operation wraps one call of the osapi SDK. When the SDK gains a call, add

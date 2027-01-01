@@ -37,7 +37,7 @@ import (
 // HostCall is an SDK call on the hosts of a target, with the input In and
 // the optional parameters P. It answers with one row of Out for each host.
 // A method of a service of the SDK, such as c.Hostname.Update, is a
-// HostCall, and so is a method of the typed client of an extension.
+// HostCall, and so is the call of a step of an extension.
 type HostCall[In, P, Out any] func(
 	ctx context.Context,
 	target string,
