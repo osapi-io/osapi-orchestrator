@@ -30,7 +30,7 @@ o.NodeFileUpdate("_any", opts).After(upload).OnlyIfChanged()
 
 ## Force upload
 
-Use `WithForce()` to skip the SHA-256 check before the upload:
+Use `WithForce()` to replace the object, also when its content is different:
 
 ```go
 o.FileUpload("config.yaml", "raw", data, orchestrator.WithForce())

@@ -59,11 +59,11 @@ func main() {
 
 	o := orchestrator.New(url, token)
 
-	query := o.LogList("_any", osapi.LogListParams{Lines: lines}).ContinueOnError()
+	query := o.LogList("_any", osapi.LogListParams{Limit: lines}).ContinueOnError()
 
 	sources := o.LogSourceList("_any").After(query).ContinueOnError()
 
-	o.LogList("_any", osapi.LogListParams{Unit: "sshd", Lines: lines}).
+	o.LogList("_any", osapi.LogListParams{Unit: "sshd", Limit: lines}).
 		After(sources).ContinueOnError()
 
 	report, err := o.Run(context.Background())

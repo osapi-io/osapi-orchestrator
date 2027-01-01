@@ -133,8 +133,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "DNSDelete",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.DNSDelete("web-01", "") },
+			name: "DNSDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.DNSDelete("web-01", osapi.DNSDeleteInput{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodDelete, req.method)
 				s.Equal("delete-dns", task.Name)
@@ -193,8 +195,10 @@ func (s *OpsPublicTestSuite) TestHostOps() {
 			},
 		},
 		{
-			name:  "InterfaceDelete",
-			build: func(o *orchestrator.Orchestrator) *orchestrator.Step { return o.InterfaceDelete("web-01", "") },
+			name: "InterfaceDelete",
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.InterfaceDelete("web-01", osapi.InterfaceDeleteInput{})
+			},
 			validateFunc: func(req request, task orchestrator.TaskResult) {
 				s.Equal(http.MethodDelete, req.method)
 				s.Equal("delete-interface", task.Name)

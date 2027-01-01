@@ -41,7 +41,6 @@ import (
 	"os"
 
 	osapi "github.com/osapi-io/osapi/pkg/sdk/client"
-	"github.com/osapi-io/osapi/pkg/sdk/types"
 
 	"github.com/osapi-io/osapi-orchestrator/pkg/orchestrator"
 )
@@ -72,7 +71,7 @@ func main() {
 	create := o.ScheduleCreate("_any", osapi.ScheduleCreateInput{
 		Name:     "daily-cleanup",
 		Object:   "cleanup.sh",
-		Interval: types.IntervalDaily,
+		Schedule: "daily",
 		User:     "root",
 	}).After(upload)
 
@@ -82,7 +81,7 @@ func main() {
 
 	update := o.ScheduleUpdate("_any", osapi.ScheduleUpdateInput{
 		Name:     "daily-cleanup",
-		Schedule: "0 3 * * 0",
+		Schedule: "Sun *-*-* 03:00:00",
 	}).After(list)
 
 	o.ScheduleDelete("_any", "daily-cleanup").After(update)
@@ -94,10 +93,6 @@ func main() {
 
 	var entry osapi.ScheduleEntry
 	if err := report.Decode("get-schedule", &entry); err == nil {
-		schedule := entry.Interval
-		if schedule == "" {
-			schedule = entry.Schedule
-		}
-		fmt.Printf("Entry %q: schedule=%s, user=%s\n", entry.Name, schedule, entry.User)
+		fmt.Printf("Entry %q: schedule=%s, user=%s\n", entry.Name, entry.Schedule, entry.User)
 	}
 }

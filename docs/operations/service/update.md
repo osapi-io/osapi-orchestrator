@@ -2,10 +2,9 @@
 
 Deploy a new unit file for a service.
 
-Writes the object as the unit file of a service that osapi deployed, then
-reloads systemd when the file changed. A service that osapi did not deploy is
-not found. On a Mac, it writes the plist, and a daemon that runs keeps its old
-plist until restart.
+Writes the object, or the content of the input, as the unit file of a service
+that osapi deployed, then reloads systemd when the file changed. A service that
+osapi did not deploy is not found.
 
 ## Usage
 
@@ -22,10 +21,11 @@ step := o.ServiceUpdate("web-01", input)
 
 ### ServiceUpdateInput
 
-| Field    | Type     | Description                                                                                          |
-| -------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `Name`   | `string` | The name of the path: the service, such as app for osapi-app.service. It names the item in the path. |
-| `Object` | `string` | The object that holds the unit file, from osapi client file upload.                                  |
+| Field     | Type     | Description                                                                                                                                                                                                                                                                                   |
+| --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Name`    | `string` | The name of the path: the service, such as app for osapi-app.service. It names the item in the path.                                                                                                                                                                                          |
+| `Content` | `string` | The whole unit file, at most 1 MiB, in place of an object; give it or object. Its resource directives, such as MemoryMax=, are the limits of the service. Its Slice= is not osapi.slice or a slice whose name starts with osapi-: a unit that osapi deploys runs outside the slices of osapi. |
+| `Object`  | `string` | The object that holds the unit file, from osapi client file upload; give it or content.                                                                                                                                                                                                       |
 
 ## Result
 
@@ -37,13 +37,13 @@ var row osapi.ServiceResult
 err := report.Decode("update-service", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Name`     | `string`          | The service.                                                                                                                                                                                                             |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Name`     | `string`          | The service.                                                                                                                                                                                                                                                                                                                                                         |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

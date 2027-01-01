@@ -77,7 +77,9 @@ func main() {
 	}).After(getDNS).ContinueOnError()
 
 	// Delete DNS configuration (cleanup).
-	o.DNSDelete("_any", iface).After(updateDNS).ContinueOnError()
+	o.DNSDelete("_any", osapi.DNSDeleteInput{InterfaceName: iface}).
+		After(updateDNS).
+		ContinueOnError()
 
 	report, err := o.Run(context.Background())
 	if err != nil {

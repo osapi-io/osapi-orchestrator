@@ -2,9 +2,9 @@
 
 Get the DNS resolvers of an interface.
 
-Reads the servers and the search domains of the interface: resolvectl on Linux,
-with resolv.conf on a host that has no resolvers per interface, such as a
-container, and scutil on macOS.
+Reads the servers and the search domains of the interface: resolvectl, or nmcli
+on a host with NetworkManager and no systemd-resolved, with resolv.conf on a
+host that has no resolvers per interface, such as a container.
 
 ## Usage
 
@@ -29,13 +29,14 @@ var row osapi.DnsEntry
 err := report.Decode("get-dns", &row)
 ```
 
-| Field           | Type              | Description                                                                                                                                                                                                              |
-| --------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Error`         | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname`      | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `SearchDomains` | `[]string`        | The search domains.                                                                                                                                                                                                      |
-| `Servers`       | `[]string`        | The DNS servers.                                                                                                                                                                                                         |
-| `Status`        | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field           | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| --------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Error`         | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname`      | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `SearchDomains` | `[]string`        | The search domains.                                                                                                                                                                                                                                                                                                                                                  |
+| `Servers`       | `[]string`        | The DNS servers.                                                                                                                                                                                                                                                                                                                                                     |
+| `Status`        | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
+| `Warnings`      | `[]string`        | The parts of the read that failed, when the host was read in part.                                                                                                                                                                                                                                                                                                   |
 
 ## Permissions
 

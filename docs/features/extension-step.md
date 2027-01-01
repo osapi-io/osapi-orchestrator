@@ -25,22 +25,27 @@ orchestrator.HostStep(
 
 ## Parameters
 
-| Parameter | Type                | What it is                                                  |
-| --------- | ------------------- | ----------------------------------------------------------- |
-| `o`       | `*Orchestrator`     | The orchestrator of the plan                                |
-| `name`    | `string`            | The name of the step                                        |
-| `kind`    | `StepKind`          | `Read`, `Write` or `UnsafeWrite`                            |
-| `target`  | `string`            | `_any`, `_all`, a hostname or a label, as [Targeting][tgt]  |
-| `input`   | `In`                | The input of the call                                       |
-| `call`    | `HostCall[In, Out]` | The SDK call, which answers with one row of `Out` each host |
+| Parameter | Type                   | What it is                                                  |
+| --------- | ---------------------- | ----------------------------------------------------------- |
+| `o`       | `*Orchestrator`        | The orchestrator of the plan                                |
+| `name`    | `string`               | The name of the step                                        |
+| `kind`    | `StepKind`             | `Read`, `Write` or `UnsafeWrite`                            |
+| `target`  | `string`               | `_any`, `_all`, a hostname or a label, as [Targeting][tgt]  |
+| `input`   | `In`                   | The input of the call                                       |
+| `call`    | `HostCall[In, P, Out]` | The SDK call, which answers with one row of `Out` each host |
 
 ## The SDK call
 
-A `HostCall[In, Out]` has the signature of a method of a service of the SDK:
+A `HostCall[In, P, Out]` has the signature of a method of a service of the SDK:
 
 ```go
-func(ctx context.Context, target string, input In) (*osapi.Response[osapi.Collection[Out]], error)
+func(ctx context.Context, target string, input In, params P) (*osapi.Response[osapi.Collection[Out]], error)
 ```
+
+`P` is the type of the optional parameters of the call, such as
+`osapi.HostnameUpdateParams`. A call with no optional parameters uses
+`struct{}`. The step sends the zero value of `P`. Thus the call waits for the
+rows of its hosts.
 
 The typed client of an extension uses the transport of the SDK client. Make it
 with `o.Client()`, the client of the plan. Then the step uses the same client,

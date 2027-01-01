@@ -2,9 +2,17 @@
 
 Set the NTP servers that chrony uses.
 
-Writes a server line for each server to /etc/chrony/sources.d/osapi-ntp.sources,
-and reloads the sources with chronyc reload sources. A file that has the same
-servers does not change, and reports changed: false.
+Writes a server line for each server. On the Debian family, it writes
+/etc/chrony/sources.d/osapi-ntp.sources and reloads the sources with chronyc
+reload sources. On SUSE and the RHEL family, it writes
+/etc/chrony.d/osapi-ntp.conf and restarts chronyd, because chrony reads that
+directory only at its start. systemctl reset-failed chronyd runs before the
+restart, so that a few changes in a row do not reach the start limit of chronyd.
+The stock config of openSUSE reads /etc/chrony.d. The stock config of the RHEL
+family does not, so the write adds the line confdir /etc/chrony.d to
+/etc/chrony.conf one time. The config keeps its mode, its owner and its SELinux
+label, and the line stays after a delete. A file that has the same servers does
+not change, and reports changed: false.
 
 ## Usage
 
@@ -35,12 +43,12 @@ var row osapi.NtpResult
 err := report.Decode("create-ntp", &row)
 ```
 
-| Field      | Type              | Description                                                                                                                                                                                                              |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                |
-| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                       |
-| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                         |
-| `Status`   | `types.RowStatus` | What happened on the host: ok, the operation ran and succeeded; failed, it ran and did not succeed; skipped, the host's OS family does not support it; timeout, the host did not answer, so nobody knows whether it ran. |
+| Field      | Type              | Description                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Changed`  | `bool`            | Whether the host changed.                                                                                                                                                                                                                                                                                                                                            |
+| `Error`    | `string`          | Error message if the agent failed.                                                                                                                                                                                                                                                                                                                                   |
+| `Hostname` | `string`          | Hostname of the agent that produced this result.                                                                                                                                                                                                                                                                                                                     |
+| `Status`   | `types.RowStatus` | What happened on the host. ok: it ran and succeeded. failed: it ran and did not succeed. skipped: the OS family of the host does not support it. not_found: a read found no item, which is not a failure. timeout: the host did not answer, so nobody knows if it ran. pending: a change that can cut the host off ran, and waits for the confirm of the controller. |
 
 ## Permissions
 

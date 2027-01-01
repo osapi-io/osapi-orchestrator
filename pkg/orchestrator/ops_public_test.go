@@ -147,6 +147,21 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 			},
 		},
 		{
+			name:   "FileUpload with force of a new name creates it",
+			status: http.StatusNotFound,
+			body:   `{"error":"file not found"}`,
+			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
+				return o.FileUpload("app.conf", "raw", []byte("x"), orchestrator.WithForce())
+			},
+			validateFunc: func(_ *orchestrator.Report, got []request, err error) {
+				s.Require().Error(err)
+				s.Require().Len(got, 2)
+				s.Equal(http.MethodPut, got[0].method)
+				s.Equal(http.MethodPost, got[1].method)
+				s.Equal("/api/file/app.conf", got[1].path)
+			},
+		},
+		{
 			name:   "FileUpload refused",
 			status: http.StatusForbidden,
 			body:   `{"error":"forbidden"}`,
@@ -305,7 +320,7 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 			},
 		},
 		{
-			name:   "FileUpload of the content already stored only reads it",
+			name:   "FileUpload of the content already stored changes nothing",
 			status: http.StatusOK,
 			body:   `{"name":"app.conf","sha256":"` + sumOfX + `"}`,
 			build: func(o *orchestrator.Orchestrator) *orchestrator.Step {
@@ -314,7 +329,8 @@ func (s *OpsPublicTestSuite) TestControllerOps() {
 			validateFunc: func(report *orchestrator.Report, got []request, err error) {
 				s.Require().NoError(err)
 				s.Require().Len(got, 1)
-				s.Equal(http.MethodGet, got[len(got)-1].method)
+				s.Equal(http.MethodPost, got[0].method)
+				s.Equal("/api/file/app.conf", got[0].path)
 				s.Require().Len(report.Tasks, 1)
 				s.Equal("upload-file", report.Tasks[0].Name)
 				s.False(report.Tasks[0].Changed)
@@ -353,10 +369,12 @@ type backups struct {
 }
 
 // Create is the method of acme.backup that makes a backup on the hosts.
+// It has no optional parameters, so its params are struct{}.
 func (b backups) Create(
 	ctx context.Context,
 	hostname string,
 	input backupInput,
+	_ struct{},
 ) (*osapi.Response[osapi.Collection[backupRow]], error) {
 	body, err := json.Marshal(input)
 	if err != nil {

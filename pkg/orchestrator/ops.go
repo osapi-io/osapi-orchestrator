@@ -34,14 +34,15 @@ import (
 	"github.com/osapi-io/osapi-orchestrator/internal/engine"
 )
 
-// HostCall is an SDK call on the hosts of a target, with the input In. It
-// answers with one row of Out for each host. A method of a service of the
-// SDK, such as c.Hostname.Update, is a HostCall, and so is a method of the
-// typed client of an extension.
-type HostCall[In, Out any] func(
+// HostCall is an SDK call on the hosts of a target, with the input In and
+// the optional parameters P. It answers with one row of Out for each host.
+// A method of a service of the SDK, such as c.Hostname.Update, is a
+// HostCall, and so is a method of the typed client of an extension.
+type HostCall[In, P, Out any] func(
 	ctx context.Context,
 	target string,
 	input In,
+	params P,
 ) (*osapi.Response[osapi.Collection[Out]], error)
 
 // StepKind is what a host step does on its hosts. It tells how the step
@@ -62,29 +63,46 @@ const (
 // HostStep creates a step that runs call on the hosts of target, with
 // input. The step is named name, then name-2, as a built-in step is. kind
 // tells if the step reads or writes. The step has a host result for each
-// row of Out, and Decode reads a row into Out.
-func HostStep[In, Out any](
+// row of Out, and Decode reads a row into Out. The call gets the zero value
+// of P, so that it waits for the rows of its hosts.
+func HostStep[In, P, Out any](
 	o *Orchestrator,
 	name string,
 	kind StepKind,
 	target string,
 	input In,
-	call HostCall[In, Out],
+	call HostCall[In, P, Out],
 ) *Step {
 	return rowStep(o, name, kind, target, input, call, hostResultOf[Out])
 }
 
 // noInput is the HostCall of an SDK call that takes no input, such as
 // c.Hostname.Get.
-func noInput[Out any](
-	call func(ctx context.Context, target string) (*osapi.Response[osapi.Collection[Out]], error),
-) HostCall[struct{}, Out] {
+func noInput[P, Out any](
+	call func(ctx context.Context, target string, params P) (*osapi.Response[osapi.Collection[Out]], error),
+) HostCall[struct{}, P, Out] {
 	return func(
 		ctx context.Context,
 		target string,
 		_ struct{},
+		params P,
 	) (*osapi.Response[osapi.Collection[Out]], error) {
-		return call(ctx, target)
+		return call(ctx, target, params)
+	}
+}
+
+// paramsInput is the HostCall of an SDK call whose only input is its
+// params, such as c.Docker.List: the params of the step are its input.
+func paramsInput[P, Out any](
+	call func(ctx context.Context, target string, params P) (*osapi.Response[osapi.Collection[Out]], error),
+) HostCall[P, struct{}, Out] {
+	return func(
+		ctx context.Context,
+		target string,
+		params P,
+		_ struct{},
+	) (*osapi.Response[osapi.Collection[Out]], error) {
+		return call(ctx, target, params)
 	}
 }
 
@@ -93,13 +111,13 @@ func noInput[Out any](
 // not_found found no item there: it is one host result of the status
 // not_found, which is no failure, as a not_found row of a broadcast is.
 // A write keeps that 404 as its error, because it did not make the change.
-func rowStep[In, Out any](
+func rowStep[In, P, Out any](
 	o *Orchestrator,
 	name string,
 	kind StepKind,
 	target string,
 	input In,
-	call HostCall[In, Out],
+	call HostCall[In, P, Out],
 	toHost func(Out) (engine.HostResult, error),
 ) *Step {
 	task := o.plan.TaskFunc(
@@ -108,7 +126,8 @@ func rowStep[In, Out any](
 			ctx context.Context,
 			_ *osapi.Client,
 		) (*engine.Result, error) {
-			resp, err := call(ctx, target, input)
+			var params P
+			resp, err := call(ctx, target, input, params)
 			var notFound *osapi.NotFoundError
 			if kind == Read && errors.As(err, &notFound) &&
 				notFound.Reason == types.ReasonNotFound {
@@ -245,8 +264,9 @@ func (o *Orchestrator) CommandShell(
 // ---------------------------------------------------------------------------
 
 // FileUpload creates a step that uploads data to the Object Store. The
-// upload is idempotent: the SDK compares SHA-256 digests and skips it when
-// the content is unchanged. Pass WithForce to replace the object always.
+// upload is idempotent: the SDK sends the SHA-256 of data, and the
+// controller skips it when the content is unchanged. Other content under
+// name is a conflict. Pass WithForce to replace the object always.
 func (o *Orchestrator) FileUpload(
 	name string,
 	contentType types.ContentType,
@@ -270,6 +290,11 @@ func (o *Orchestrator) FileUpload(
 			}
 
 			resp, err := upload(ctx, name, contentType, bytes.NewReader(data))
+			var notFound *osapi.NotFoundError
+			if cfg.force && errors.As(err, &notFound) {
+				// Update replaces a stored file only: Upload creates a new one.
+				resp, err = c.File.Upload(ctx, name, contentType, bytes.NewReader(data))
+			}
 			if err != nil {
 				return nil, fmt.Errorf("upload file %s: %w", name, err)
 			}
@@ -318,7 +343,7 @@ func (o *Orchestrator) AgentList() *Step {
 			ctx context.Context,
 			c *osapi.Client,
 		) (*engine.Result, error) {
-			resp, err := c.Agent.List(ctx)
+			resp, err := c.Agent.List(ctx, osapi.AgentListParams{})
 			if err != nil {
 				return nil, fmt.Errorf("list agents: %w", err)
 			}

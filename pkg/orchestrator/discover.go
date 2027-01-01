@@ -34,7 +34,7 @@ func (o *Orchestrator) Discover(
 	ctx context.Context,
 	predicates ...Predicate,
 ) ([]osapi.AgentInfo, error) {
-	resp, err := o.plan.Client().Agent.List(ctx)
+	resp, err := o.plan.Client().Agent.List(ctx, osapi.AgentListParams{})
 	if err != nil {
 		return nil, fmt.Errorf("discover: list agents: %w", err)
 	}
